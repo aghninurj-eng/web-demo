@@ -203,6 +203,27 @@ tbody tr:hover{background:var(--gray-50)}
   .table-card .resp-table{min-width:0}
 }
 
+.mode-banner{display:none;background:var(--amber-lt);border:1px solid #FDE68A;color:#92400E;border-radius:9px;padding:10px 14px;font-size:12.5px;line-height:1.5;margin:10px 0 4px}
+.mode-banner b{font-weight:700}
+
+/* ── Edit laporan produksi ── */
+.edit-item-row{display:grid;grid-template-columns:1.5fr 1.5fr 96px 118px 34px;gap:8px;align-items:end;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:9px;padding:10px;margin-bottom:8px}
+.edit-item-row label{display:block;margin:0}
+.edit-item-row label>span,.ei-sub-wrap>span{display:block;font-size:10.5px;font-weight:600;color:var(--gray-600);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.edit-item-row input,.edit-item-row select{width:100%;padding:8px 10px;border:1px solid var(--gray-200);border-radius:7px;font-size:12.5px;font-family:'Inter',sans-serif;background:#fff;outline:none}
+.edit-item-row input:focus,.edit-item-row select:focus{border-color:var(--blue)}
+.ei-sub{font-weight:700;font-size:12.5px;color:var(--blue);text-align:right;padding:8px 0;white-space:nowrap}
+.ei-sub-wrap>span{text-align:right}
+.ei-remove{width:34px;height:34px;border-radius:7px;border:1px solid var(--gray-200);background:#fff;color:var(--gray-600);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.ei-remove:hover{background:var(--red-lt);color:var(--red);border-color:#FCA5A5}
+.edit-totals{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+@media(max-width:720px){
+  .edit-item-row{grid-template-columns:1fr 1fr}
+  .edit-item-row .ei-nama,.edit-item-row .ei-resep{grid-column:1/-1}
+  .edit-item-row .ei-remove{grid-column:1/-1;justify-self:end;width:auto;padding:0 14px;height:30px;font-size:12px}
+  .edit-item-row .ei-remove::after{content:" Hapus item";font-size:12px}
+}
+
 /* ── TOAST / LOADING ── */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:200}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -223,6 +244,7 @@ tbody tr:hover{background:var(--gray-50)}
       </div>
       <div class="spacer"></div>
     </div>
+    <div class="mode-banner" id="modeBanner"><b>⚠️ Mode demo aktif.</b> <code>GAS_URL</code> di file ini belum diisi, jadi halaman membaca data dari browser ini saja — bukan dari Google Sheet. Kalau data lama kamu tidak muncul, isi <code>GAS_URL</code> dengan URL Web App (/exec) Produksi milik kamu. Data di Google Sheet tidak terhapus.</div>
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="input">Input Produksi</button>
@@ -468,7 +490,7 @@ tbody tr:hover{background:var(--gray-50)}
         <h2>Detail Laporan Produksi</h2>
         <div class="detail-sub" id="rwDetailDate"></div>
       </div>
-      <button class="modal-close" id="rwDetailXBtn" aria-label="Tutup">×</button>
+      <div style="display:flex;gap:8px;align-items:center"><button class="btn btn-outline btn-sm" id="rwDetailEditBtn">✏️ Edit</button><button class="modal-close" id="rwDetailXBtn" aria-label="Tutup">×</button></div>
     </div>
 
     <div class="detail-summary" id="rwDetailSummary"></div>
@@ -497,6 +519,35 @@ tbody tr:hover{background:var(--gray-50)}
 
     <div class="modal-actions" style="margin-top:4px">
       <button class="btn btn-outline" id="rwDetailCloseBtn">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: EDIT LAPORAN PRODUKSI ── -->
+<div class="modal-overlay" id="riwayatEditModal">
+  <div class="modal modal-lg">
+    <div class="detail-head">
+      <div>
+        <h2>Edit Laporan Produksi</h2>
+        <div class="detail-sub">Ubah tanggal, catatan, atau item produksi.</div>
+      </div>
+      <button class="modal-close" id="editXBtn" aria-label="Tutup">×</button>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Tanggal Produksi</label><input type="date" id="editTanggal"/></div>
+      <div class="field"><label>Catatan (opsional)</label><input type="text" id="editCatatan" placeholder="mis. Produksi batch pagi"/></div>
+    </div>
+    <div class="detail-note">ℹ️ Kalau hanya tanggal/catatan yang diubah, biaya & bahan terpakai tidak berubah. Kalau item diubah (produk, resep, atau jumlah), biaya & bahan terpakai dihitung ulang memakai <b>harga resep saat ini</b>.</div>
+    <div class="list-toolbar"><div class="lt-title">🧵 Item Produksi</div></div>
+    <div id="editItemsWrap"></div>
+    <button class="repeat-add-btn" id="editAddItemBtn" type="button">＋ Tambah Item</button>
+    <div class="edit-totals" style="margin-top:14px">
+      <div class="detail-chip"><div class="dc-label">Total Unit</div><div class="dc-value" id="editTotalUnit">0</div></div>
+      <div class="detail-chip accent"><div class="dc-label">Total Biaya (perkiraan)</div><div class="dc-value" id="editTotalBiaya">Rp 0</div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="editCancelBtn">Batal</button>
+      <button class="btn btn-primary" id="editSaveBtn">💾 Simpan Perubahan</button>
     </div>
   </div>
 </div>
@@ -664,6 +715,7 @@ function callGS(fn, arg){
           if(fn === "bulkAddProduk"){ arg.forEach(function(row){ row.id = makeId("p"); db.produk.push(row); }); saveLocalDb(db); resolve({success:true,count:arg.length}); return; }
           if(fn === "bulkAssignResep"){ db.produk.forEach(function(row){ if(arg.ids.indexOf(row.id)>-1) row.resepId = arg.resepId; }); saveLocalDb(db); resolve({success:true,count:arg.ids.length}); return; }
           if(fn === "addProduksi"){ arg.id = makeId("prod"); db.produksi.push(arg); saveLocalDb(db); resolve({success:true,id:arg.id}); return; }
+          if(fn === "updateProduksi"){ var i4=db.produksi.findIndex(function(x){return x.id===arg.id;}); if(i4>-1) db.produksi[i4]=arg; saveLocalDb(db); resolve({success:true}); return; }
           if(fn === "deleteProduksi"){ db.produksi = db.produksi.filter(function(x){return x.id!==arg;}); saveLocalDb(db); resolve({success:true}); return; }
           resolve({success:true});
         }catch(err){ reject(err.message||"Gagal"); }
@@ -689,7 +741,7 @@ function callGS(fn, arg){
 // ── STATE ──
 var state = {
   bahanBaku: [], resep: [], produk: [], produksi: [],
-  currentItems: [], detailId: null,
+  currentItems: [], detailId: null, editReport: null,
   editingResepId: null, resepLines: [],
   editingBahanId: null,
   editingProdukId: null,
@@ -763,6 +815,7 @@ var BAHAN_SORT_OPTIONS = [
 function fillSortSelect(id, options){
   $(id).innerHTML = options.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join("");
 }
+function lc(v){ return String(v==null?"":v).toLowerCase(); }
 function cmpText(a, b){ return String(a||"").localeCompare(String(b||""), "id", { sensitivity:"base" }); }
 // Mengembalikan [{it, idx}] supaya indeks asli tetap diketahui (dipakai tombol Hapus).
 function sortItemEntries(items, mode){
@@ -815,19 +868,28 @@ function loadAll(){
     state.bahanBaku = data.bahanBaku || [];
     state.resep = data.resep || [];
     state.produk = data.produk || [];
-    state.produksi = data.produksi || [];
+    state.produksi = (data.produksi || []).map(function(r){ r.tanggal = normalizeTanggal(r.tanggal); return r; });
     setLoading(false);
     renderAll();
   }).catch(function(err){ console.error(err); setLoading(false); showToast("Gagal memuat data"); });
 }
+// Google Sheets sering mengubah "2026-10-08" menjadi objek tanggal (terkirim sebagai "…T17:00:00.000Z").
+// Normalisasi ke "YYYY-MM-DD" waktu lokal supaya filter & tampilan tanggal tetap benar.
+function normalizeTanggal(t){
+  if(!t) return "";
+  var s = String(t);
+  if(/T\d{2}:\d{2}/.test(s)){ var d = new Date(s); if(!isNaN(d)) return toYMDLocal(d); }
+  return s.split("T")[0];
+}
+function safeRun(fn){ try{ fn(); }catch(err){ console.error(err); showToast("Ada bagian yang gagal ditampilkan: "+err.message, 4500); } }
 function renderAll(){
-  refreshResepDropdowns();
-  refreshProdukDatalist();
-  renderInputTable();
-  renderRiwayat();
-  renderResepTable();
-  renderBahanTable();
-  renderProdukTable();
+  safeRun(refreshResepDropdowns);
+  safeRun(refreshProdukDatalist);
+  safeRun(renderInputTable);
+  safeRun(renderRiwayat);
+  safeRun(renderResepTable);
+  safeRun(renderBahanTable);
+  safeRun(renderProdukTable);
   $("topbarSub").textContent = state.bahanBaku.length+" bahan baku · "+state.resep.length+" resep · "+state.produk.length+" produk · "+state.produksi.length+" laporan produksi";
 }
 
@@ -845,7 +907,7 @@ document.querySelectorAll(".tab-btn").forEach(function(btn){
 $("ipTanggal").value = toYMDLocal(new Date());
 
 function refreshResepDropdowns(){
-  var opts = '<option value="">-- Pilih Resep --</option>' + state.resep.slice().sort(function(a,b){return a.nama.localeCompare(b.nama);}).map(function(r){
+  var opts = '<option value="">-- Pilih Resep --</option>' + state.resep.slice().sort(function(a,b){return cmpText(a.nama,b.nama);}).map(function(r){
     return '<option value="'+r.id+'">'+escapeHtml(r.nama)+' ('+escapeHtml(r.kategori||"-")+')</option>';
   }).join("");
   document.querySelectorAll(".js-resep-select").forEach(function(sel){
@@ -853,7 +915,7 @@ function refreshResepDropdowns(){
     sel.innerHTML = opts;
     if(cur) sel.value = cur;
   });
-  var optsFilter = '<option value="">Semua Resep</option><option value="__unset__">Belum Dipetakan</option>' + state.resep.slice().sort(function(a,b){return a.nama.localeCompare(b.nama);}).map(function(r){
+  var optsFilter = '<option value="">Semua Resep</option><option value="__unset__">Belum Dipetakan</option>' + state.resep.slice().sort(function(a,b){return cmpText(a.nama,b.nama);}).map(function(r){
     return '<option value="'+r.id+'">'+escapeHtml(r.nama)+'</option>';
   }).join("");
   document.querySelectorAll(".js-resep-select-filter").forEach(function(sel){
@@ -868,7 +930,7 @@ function refreshProdukDatalist(){
 
 $("ipNamaProduk").addEventListener("change", function(){
   var v = $("ipNamaProduk").value.trim().toLowerCase();
-  var p = state.produk.find(function(x){ return x.nama && x.nama.toLowerCase()===v; });
+  var p = state.produk.find(function(x){ return x.nama && lc(x.nama)===v; });
   if(p && p.resepId){ $("ipResep").value = p.resepId; }
 });
 $("ipAddBtn").addEventListener("click", function(){
@@ -879,7 +941,7 @@ $("ipAddBtn").addEventListener("click", function(){
   if(jumlah<=0){ showToast("Isi jumlah produksi"); return; }
   var resep = findResep(resepId);
   if(!resep){ showToast("Resep tidak ditemukan"); return; }
-  var produkMatch = state.produk.find(function(p){ return p.nama && p.nama.toLowerCase()===namaProduk.toLowerCase(); });
+  var produkMatch = state.produk.find(function(p){ return p.nama && lc(p.nama)===namaProduk.toLowerCase(); });
   var hppUnit = resepTotalHPP(resep);
   state.currentItems.push({
     produkId: produkMatch ? produkMatch.id : null,
@@ -951,12 +1013,12 @@ function getFilteredProduksi(){
   return state.produksi.filter(function(r){
     if(from && (r.tanggal||"") < from) return false;
     if(to && (r.tanggal||"") > to) return false;
-    if(q && (r.catatan||"").toLowerCase().indexOf(q)===-1) return false;
+    if(q && lc(r.catatan).indexOf(q)===-1) return false;
     return true;
   });
 }
 function renderRiwayat(){
-  var rows = getFilteredProduksi().slice().sort(function(a,b){ return (b.tanggal||"").localeCompare(a.tanggal||""); });
+  var rows = getFilteredProduksi().slice().sort(function(a,b){ return String(b.tanggal||"").localeCompare(String(a.tanggal||"")); });
   var totalBatch = rows.length;
   var totalUnit = rows.reduce(function(s,r){ return s+(Number(r.totalUnit)||0); },0);
   var totalBiaya = rows.reduce(function(s,r){ return s+(Number(r.totalBiaya)||0); },0);
@@ -976,10 +1038,11 @@ function renderRiwayat(){
       +"<td>"+(r.items?r.items.length:0)+"</td>"
       +"<td>"+fmtNum(r.totalUnit)+"</td>"
       +"<td>"+fmtRp(r.totalBiaya)+"</td>"
-      +'<td><div class="row-actions"><button class="detail-btn" data-id="'+r.id+'">Detail</button><button class="del-btn" data-id="'+r.id+'">Hapus</button></div></td>';
+      +'<td><div class="row-actions"><button class="detail-btn" data-id="'+r.id+'">Detail</button><button class="edit-btn" data-id="'+r.id+'">Edit</button><button class="del-btn" data-id="'+r.id+'">Hapus</button></div></td>';
     tbody.appendChild(tr);
   });
   tbody.querySelectorAll(".detail-btn").forEach(function(b){ b.addEventListener("click", function(){ openRiwayatDetail(b.dataset.id); }); });
+  tbody.querySelectorAll(".edit-btn").forEach(function(b){ b.addEventListener("click", function(){ openEditProduksi(b.dataset.id); }); });
   tbody.querySelectorAll(".del-btn").forEach(function(b){ b.addEventListener("click", function(){ deleteProduksi(b.dataset.id); }); });
 }
 ["rwFrom","rwTo","rwSearch"].forEach(function(id){ $(id).addEventListener("input", renderRiwayat); });
@@ -1027,6 +1090,145 @@ $("rwBahanSort").addEventListener("change", renderRiwayatDetail);
 $("rwDetailCloseBtn").addEventListener("click", closeRiwayatDetail);
 $("rwDetailXBtn").addEventListener("click", closeRiwayatDetail);
 $("riwayatDetailModal").addEventListener("click", function(e){ if(e.target===$("riwayatDetailModal")) closeRiwayatDetail(); });
+// ══════════════════ EDIT LAPORAN PRODUKSI ══════════════════
+function escapeAttr(str){ return escapeHtml(str).replace(/"/g,"&quot;"); }
+function resepOptionsHtml(selectedId){
+  return '<option value="">-- Pilih Resep --</option>' + state.resep.slice().sort(function(a,b){ return cmpText(a.nama,b.nama); }).map(function(r){
+    return '<option value="'+escapeAttr(r.id)+'"'+(r.id===selectedId?" selected":"")+'>'+escapeHtml(r.nama)+' ('+escapeHtml(r.kategori||"-")+')</option>';
+  }).join("");
+}
+function renderEditItems(){
+  var wrap = $("editItemsWrap"), items = state.editReport.items;
+  if(!items.length){
+    wrap.innerHTML = '<div class="repeat-empty">Belum ada item. Klik "+ Tambah Item".</div>';
+  } else {
+    wrap.innerHTML = items.map(function(it){
+      return '<div class="edit-item-row" data-rid="'+it._rid+'">'
+        +'<label class="ei-nama"><span>Nama Produk</span><input class="ei-in-nama" type="text" list="produkDatalist" placeholder="Nama produk" value="'+escapeAttr(it.namaProduk)+'"/></label>'
+        +'<label class="ei-resep"><span>Resep</span><select class="ei-in-resep">'+resepOptionsHtml(it.resepId)+'</select></label>'
+        +'<label class="ei-jumlah"><span>Jumlah</span><input class="ei-in-jumlah" type="number" min="1" placeholder="0" value="'+(it.jumlah||"")+'"/></label>'
+        +'<div class="ei-sub-wrap"><span>Subtotal</span><div class="ei-sub">—</div></div>'
+        +'<button type="button" class="ei-remove" title="Hapus item">×</button>'
+        +'</div>';
+    }).join("");
+  }
+  updateEditPreview();
+}
+function syncEditItemsFromDOM(){
+  document.querySelectorAll("#editItemsWrap .edit-item-row").forEach(function(el){
+    var it = state.editReport.items.find(function(x){ return x._rid===el.dataset.rid; });
+    if(!it) return;
+    it.namaProduk = el.querySelector(".ei-in-nama").value;
+    it.resepId = el.querySelector(".ei-in-resep").value;
+    it.jumlah = Number(el.querySelector(".ei-in-jumlah").value)||0;
+  });
+}
+function updateEditPreview(){
+  syncEditItemsFromDOM();
+  var totalUnit = 0, totalBiaya = 0;
+  document.querySelectorAll("#editItemsWrap .edit-item-row").forEach(function(el){
+    var it = state.editReport.items.find(function(x){ return x._rid===el.dataset.rid; });
+    if(!it) return;
+    var resep = findResep(it.resepId);
+    var sub = resep ? resepTotalHPP(resep) * it.jumlah : 0;
+    el.querySelector(".ei-sub").textContent = resep ? fmtRp(sub) : "—";
+    totalUnit += it.jumlah; totalBiaya += sub;
+  });
+  $("editTotalUnit").textContent = fmtNum(totalUnit);
+  $("editTotalBiaya").textContent = fmtRp(totalBiaya);
+}
+function openEditProduksi(id){
+  var r = state.produksi.find(function(x){ return x.id===id; });
+  if(!r) return;
+  closeRiwayatDetail();
+  state.editReport = { id:id, items:(r.items||[]).map(function(it){
+    return { _rid:makeRowId(), namaProduk:it.namaProduk||"", resepId:it.resepId||"", jumlah:Number(it.jumlah)||0 };
+  }) };
+  $("editTanggal").value = r.tanggal || "";
+  $("editCatatan").value = r.catatan || "";
+  renderEditItems();
+  $("riwayatEditModal").classList.add("open");
+}
+function closeEditProduksi(){ $("riwayatEditModal").classList.remove("open"); }
+function cancelEditProduksi(){
+  var id = state.editReport && state.editReport.id;
+  closeEditProduksi();
+  if(id) openRiwayatDetail(id);
+}
+function saveEditProduksi(){
+  syncEditItemsFromDOM();
+  var er = state.editReport;
+  var orig = state.produksi.find(function(x){ return x.id===er.id; });
+  if(!orig) return;
+  var tanggal = $("editTanggal").value;
+  if(!tanggal){ showToast("Tanggal wajib diisi"); return; }
+  if(!er.items.length){ showToast("Minimal 1 item produksi"); return; }
+  for(var i=0;i<er.items.length;i++){
+    if(!er.items[i].resepId || !findResep(er.items[i].resepId)){ showToast("Pilih resep untuk setiap item"); return; }
+    if(!(er.items[i].jumlah>0)){ showToast("Isi jumlah (lebih dari 0) untuk setiap item"); return; }
+  }
+  var origItems = orig.items || [];
+  var unchanged = origItems.length===er.items.length && er.items.every(function(it, idx){
+    var o = origItems[idx], resep = findResep(it.resepId);
+    var effName = (it.namaProduk||"").trim() || resep.nama;
+    return o.resepId===it.resepId && Number(o.jumlah)===Number(it.jumlah) && (o.namaProduk||"")===effName;
+  });
+  var payload = { id:er.id, tanggal:tanggal, catatan:$("editCatatan").value.trim() };
+  if(unchanged){
+    payload.items = origItems; payload.bahanTerpakai = orig.bahanTerpakai || [];
+    payload.totalUnit = orig.totalUnit; payload.totalBiaya = orig.totalBiaya;
+  } else {
+    payload.items = er.items.map(function(it){
+      var resep = findResep(it.resepId), nama = (it.namaProduk||"").trim();
+      var match = state.produk.find(function(p){ return p.nama && lc(p.nama)===nama.toLowerCase(); });
+      var hppUnit = resepTotalHPP(resep);
+      return { produkId: match ? match.id : null, namaProduk: nama || resep.nama, resepId:resep.id, namaResep:resep.nama,
+        jumlah:it.jumlah, hppUnit:hppUnit, subtotal:hppUnit*it.jumlah };
+    });
+    payload.bahanTerpakai = computeBahanBreakdown(payload.items);
+    payload.totalUnit = payload.items.reduce(function(s,it){ return s+it.jumlah; },0);
+    payload.totalBiaya = payload.items.reduce(function(s,it){ return s+it.subtotal; },0);
+  }
+  setLoading(true, "Menyimpan perubahan…");
+  callGS("updateProduksi", payload).then(function(){
+    var idx = state.produksi.findIndex(function(x){ return x.id===payload.id; });
+    if(idx>-1) state.produksi[idx] = payload;
+    setLoading(false); closeEditProduksi(); renderRiwayat();
+    showToast("✓ Laporan produksi diperbarui");
+    openRiwayatDetail(payload.id);
+  }).catch(function(err){ console.error(err); setLoading(false); showToast("Gagal menyimpan perubahan"); });
+}
+$("rwDetailEditBtn").addEventListener("click", function(){ if(state.detailId) openEditProduksi(state.detailId); });
+$("editAddItemBtn").addEventListener("click", function(){
+  syncEditItemsFromDOM();
+  state.editReport.items.push({ _rid:makeRowId(), namaProduk:"", resepId:"", jumlah:0 });
+  renderEditItems();
+});
+$("editItemsWrap").addEventListener("input", updateEditPreview);
+$("editItemsWrap").addEventListener("change", function(e){
+  if(e.target.classList.contains("ei-in-nama")){
+    var row = e.target.closest(".edit-item-row"), sel = row.querySelector(".ei-in-resep");
+    if(!sel.value){
+      var v = e.target.value.trim().toLowerCase();
+      var pr = state.produk.find(function(x){ return x.nama && lc(x.nama)===v; });
+      if(pr && pr.resepId && findResep(pr.resepId)) sel.value = pr.resepId;
+    }
+  }
+  updateEditPreview();
+});
+$("editItemsWrap").addEventListener("click", function(e){
+  var btn = e.target.closest(".ei-remove");
+  if(!btn) return;
+  var rid = btn.closest(".edit-item-row").dataset.rid;
+  syncEditItemsFromDOM();
+  state.editReport.items = state.editReport.items.filter(function(x){ return x._rid!==rid; });
+  renderEditItems();
+});
+$("editSaveBtn").addEventListener("click", saveEditProduksi);
+$("editCancelBtn").addEventListener("click", cancelEditProduksi);
+$("editXBtn").addEventListener("click", cancelEditProduksi);
+$("riwayatEditModal").addEventListener("click", function(e){ if(e.target===$("riwayatEditModal")) cancelEditProduksi(); });
+
 function deleteProduksi(id){
   if(!confirm("Hapus laporan produksi ini?")) return;
   setLoading(true, "Menghapus…");
@@ -1040,12 +1242,12 @@ function deleteProduksi(id){
 function makeRowId(){ return "rl"+Date.now()+Math.random().toString(36).slice(2,7); }
 function renderResepTable(){
   var q = ($("resepSearch").value||"").trim().toLowerCase();
-  var rows = state.resep.filter(function(r){ return !q || (r.nama||"").toLowerCase().indexOf(q)>-1; })
-    .slice().sort(function(a,b){ return (a.nama||"").localeCompare(b.nama||""); });
+  var rows = state.resep.filter(function(r){ return !q || lc(r.nama).indexOf(q)>-1; })
+    .slice().sort(function(a,b){ return cmpText(a.nama,b.nama); });
   var tbody = $("resepBody"); tbody.innerHTML = "";
   $("resepEmpty").style.display = rows.length ? "none" : "block";
   rows.forEach(function(r){
-    var cls = (r.kategori||"").toLowerCase()==="arnoux" ? "arnoux" : ((r.kategori||"").toLowerCase()==="non brand" ? "non-brand" : "");
+    var cls = lc(r.kategori)==="arnoux" ? "arnoux" : (lc(r.kategori)==="non brand" ? "non-brand" : "");
     var badge = cls ? '<span class="badge '+cls+'"><span class="badge-dot"></span>'+escapeHtml(r.kategori)+'</span>' : escapeHtml(r.kategori||"-");
     var tr = document.createElement("tr");
     tr.innerHTML = "<td><b>"+escapeHtml(r.nama)+"</b></td>"
@@ -1127,7 +1329,7 @@ function normalizeResepLine(l){
     line.kuantitasPembelian = 1;
   }
   if(!line.satuan){
-    var match = state.bahanBaku.find(function(b){ return b.nama && line.namaBahan && b.nama.trim().toLowerCase()===line.namaBahan.trim().toLowerCase(); });
+    var match = state.bahanBaku.find(function(b){ return b.nama && line.namaBahan && lc(b.nama).trim()===lc(line.namaBahan).trim(); });
     line.satuan = match ? (match.satuan||"") : "";
   }
   return line;
@@ -1207,7 +1409,7 @@ $("repairResepBtn").addEventListener("click", function(){
         line.kuantitasPembelian = 1; changed = true;
       }
       if(!line.satuan){
-        var match = state.bahanBaku.find(function(b){ return b.nama && line.namaBahan && b.nama.trim().toLowerCase()===line.namaBahan.trim().toLowerCase(); });
+        var match = state.bahanBaku.find(function(b){ return b.nama && line.namaBahan && lc(b.nama).trim()===lc(line.namaBahan).trim(); });
         if(match && match.satuan){ line.satuan = match.satuan; changed = true; }
       }
       return line;
@@ -1239,7 +1441,7 @@ function refreshBahanDatalist(){
 $("resepLinesWrap").addEventListener("focusin", function(e){
   if(!e.target.classList.contains("rl-nama")) return;
   e.target.addEventListener("change", function handler(){
-    var match = state.bahanBaku.find(function(b){ return b.nama.toLowerCase()===e.target.value.trim().toLowerCase(); });
+    var match = state.bahanBaku.find(function(b){ return lc(b.nama)===e.target.value.trim().toLowerCase(); });
     if(match){
       var row = e.target.closest(".repeat-row");
       var hargaInput = row.querySelector(".rl-harga");
@@ -1256,8 +1458,8 @@ $("resepLinesWrap").addEventListener("focusin", function(e){
 
 function renderBahanTable(){
   var q = ($("bahanSearch").value||"").trim().toLowerCase();
-  var rows = state.bahanBaku.filter(function(b){ return !q || (b.nama||"").toLowerCase().indexOf(q)>-1 || (b.kategori||"").toLowerCase().indexOf(q)>-1; })
-    .slice().sort(function(a,b){ return (a.kategori||"").localeCompare(b.kategori||"") || (a.nama||"").localeCompare(b.nama||""); });
+  var rows = state.bahanBaku.filter(function(b){ return !q || lc(b.nama).indexOf(q)>-1 || lc(b.kategori).indexOf(q)>-1; })
+    .slice().sort(function(a,b){ return cmpText(a.kategori,b.kategori) || cmpText(a.nama,b.nama); });
   var tbody = $("bahanBody"); tbody.innerHTML = "";
   $("bahanEmpty").style.display = rows.length ? "none" : "block";
   rows.forEach(function(b){
@@ -1333,14 +1535,14 @@ function getFilteredProduk(){
   var katF = $("produkFilterKategori").value;
   var resepF = $("produkFilterResep").value;
   return state.produk.filter(function(p){
-    var matchQ = !q || (p.nama||"").toLowerCase().indexOf(q)>-1 || (p.bahanKain||"").toLowerCase().indexOf(q)>-1;
+    var matchQ = !q || lc(p.nama).indexOf(q)>-1 || lc(p.bahanKain).indexOf(q)>-1 || lc(p.kategori).indexOf(q)>-1;
     var matchKat = !katF || p.kategori===katF;
     var matchResep = !resepF || (resepF==="__unset__" ? !p.resepId : p.resepId===resepF);
     return matchQ && matchKat && matchResep;
   });
 }
 function renderProdukTable(){
-  var rows = getFilteredProduk().slice().sort(function(a,b){ return (a.nama||"").localeCompare(b.nama||""); });
+  var rows = getFilteredProduk().slice().sort(function(a,b){ return cmpText(a.nama,b.nama); });
   var tbody = $("produkBody"); tbody.innerHTML = "";
   $("produkEmpty").style.display = rows.length ? "none" : "block";
   rows.forEach(function(p){
@@ -1573,11 +1775,12 @@ $("produkCancelImportBtn").addEventListener("click", resetProdukImport);
 document.addEventListener("keydown", function(e){
   if(e.key==="Escape"){
     closeResepModal(); closeBahanModal(); closeProdukModal();
-    closeRiwayatDetail();
+    closeRiwayatDetail(); closeEditProduksi();
   }
 });
 
 // ── INIT ──
+if(GAS_URL.indexOf("GANTI_DENGAN_") > -1) $("modeBanner").style.display = "block";
 loadAll();
 </script>
 </body>
