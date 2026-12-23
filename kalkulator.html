@@ -52,6 +52,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-50);color:var(--text);
 .field-main input{font-size:17px;font-weight:600;padding:12px 14px}
 .field-hint{font-size:11px;color:var(--gray-400);margin-top:4px}
 
+.net-section{margin-top:18px;padding-top:16px;border-top:1px solid var(--gray-100)}
 .adv-toggle{margin-top:16px;background:none;border:none;color:var(--blue);font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:5px;padding:0}
 .adv-toggle:hover{text-decoration:underline}
 .advanced-panel{display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-100)}
@@ -125,6 +126,26 @@ body{font-family:'Inter',sans-serif;background:var(--gray-50);color:var(--text);
           <label>HPP / Harga Pokok (Rp)</label>
           <input type="text" inputmode="numeric" id="fHpp" placeholder="mis. 210.000"/>
         </div>
+      </div>
+
+      <div class="net-section">
+        <div class="adv-section-title">📊 Iklan & Operasional (% dari Harga Jual)</div>
+        <div class="field-row three">
+          <div class="field">
+            <label>Biaya Iklan — Shopee (%)</label>
+            <input type="number" step="0.01" min="0" id="rIklanShopee" placeholder="0"/>
+          </div>
+          <div class="field">
+            <label>Biaya Iklan — TikTok (%)</label>
+            <input type="number" step="0.01" min="0" id="rIklanTiktok" placeholder="0"/>
+          </div>
+          <div class="field">
+            <label>Biaya Operasional (%)</label>
+            <input type="number" step="0.01" min="0" id="rOperasional" placeholder="0"/>
+            <div class="field-hint">Berlaku untuk kedua marketplace</div>
+          </div>
+        </div>
+        <div class="field-hint" style="margin-top:8px">Biaya iklan di sini terpisah dari "Ads per Konversi" di Pengaturan Lanjutan.</div>
       </div>
 
       <button class="adv-toggle" id="advToggle">⚙️ Pengaturan Lanjutan (biaya iklan & persentase marketplace) ▾</button>
@@ -233,9 +254,23 @@ var state = {
   adsShopee: DEFAULTS.adsShopee,
   adsTiktok: DEFAULTS.adsTiktok,
   biayaProses: DEFAULTS.biayaProses,
+  iklanShopeePct: 0,
+  iklanTiktokPct: 0,
+  operasionalPct: 0,
   shopee: { admProduk: DEFAULTS.shopee.admProduk, promoExtra: DEFAULTS.shopee.promoExtra, gratisOngkir: DEFAULTS.shopee.gratisOngkir },
   tiktok: { komisiPlatform: DEFAULTS.tiktok.komisiPlatform, ongkir: DEFAULTS.tiktok.ongkir, komisiDinamis: DEFAULTS.tiktok.komisiDinamis, growthXtra: DEFAULTS.tiktok.growthXtra }
 };
+
+// Laba bersih = Margin Bersih - Biaya Iklan (% HJ) - Biaya Operasional (% HJ)
+function addNetProfit(r, iklanPct){
+  r.iklanPct = iklanPct;
+  r.iklan = r.hj * (iklanPct/100);
+  r.operasionalPct = state.operasionalPct;
+  r.operasional = r.hj * (state.operasionalPct/100);
+  r.laba = r.margin - r.iklan - r.operasional;
+  r.labaPct = r.hj ? r.laba/r.hj : 0;
+  return r;
+}
 
 // ── CALCULATION (mengikuti rumus Kalkulator_Marketplace.xlsx) ──
 function computeShopee(){
@@ -246,7 +281,7 @@ function computeShopee(){
   var bProses = state.biayaProses;
   var totalBiaya = admProduk + promoExtra + gratisOngkir + bProses;
   var margin = hj - hpp - ads - totalBiaya;
-  return {
+  return addNetProfit({
     hj:hj, hpp:hpp, ads:ads,
     fees:[
       {label:"Adm Produk", pct: state.shopee.admProduk, value: admProduk},
@@ -258,7 +293,7 @@ function computeShopee(){
     persentaseAdmin: hj ? totalBiaya/hj : 0,
     margin: margin,
     marginPct: hj ? margin/hj : 0
-  };
+  }, state.iklanShopeePct);
 }
 function computeTiktok(){
   var hj = state.hargaJual, hpp = state.hpp, ads = state.adsTiktok;
@@ -269,7 +304,7 @@ function computeTiktok(){
   var bProses = state.biayaProses;
   var totalBiaya = komisiPlatform + ongkir + komisiDinamis + growthXtra + bProses;
   var margin = hj - hpp - ads - totalBiaya;
-  return {
+  return addNetProfit({
     hj:hj, hpp:hpp, ads:ads,
     fees:[
       {label:"Komisi Platform", pct: state.tiktok.komisiPlatform, value: komisiPlatform},
@@ -282,7 +317,7 @@ function computeTiktok(){
     persentaseAdmin: hj ? totalBiaya/hj : 0,
     margin: margin,
     marginPct: hj ? margin/hj : 0
-  };
+  }, state.iklanTiktokPct);
 }
 
 // ── RENDER ──
@@ -299,7 +334,11 @@ function renderBreakdown(containerId, r){
   });
   html += '<div class="stat-row total"><span class="stat-name">Total Biaya Marketplace</span><span class="stat-val">'+fmtRp(r.totalBiaya)+' ('+fmtPct(r.persentaseAdmin)+')</span></div>';
   var cls = r.margin>=0 ? "positive" : "negative";
-  html += '<div class="stat-row margin '+cls+'"><span class="stat-name">Margin Bersih</span><span class="stat-val">'+fmtRp(r.margin)+'</span></div>';
+  html += '<div class="stat-row margin '+cls+'"><span class="stat-name">Margin Bersih</span><span class="stat-val">'+fmtRp(r.margin)+' ('+fmtPct(r.marginPct)+')</span></div>';
+  html += '<div class="stat-row sub"><span class="stat-name">Biaya Iklan ('+fmtPct(r.iklanPct/100)+')</span><span class="stat-val neg">- '+fmtRp(r.iklan)+'</span></div>';
+  html += '<div class="stat-row sub"><span class="stat-name">Biaya Operasional ('+fmtPct(r.operasionalPct/100)+')</span><span class="stat-val neg">- '+fmtRp(r.operasional)+'</span></div>';
+  var clsLaba = r.laba>=0 ? "positive" : "negative";
+  html += '<div class="stat-row margin '+clsLaba+'"><span class="stat-name">Laba Bersih</span><span class="stat-val">'+fmtRp(r.laba)+' ('+fmtPct(r.labaPct)+')</span></div>';
   $(containerId).innerHTML = html;
 }
 
@@ -310,21 +349,22 @@ function renderAll(){
   renderBreakdown("shopeeBreakdown", s);
   renderBreakdown("tiktokBreakdown", t);
 
-  $("shopeeMarginPct").textContent = fmtPct(s.marginPct);
-  $("shopeeMarginPct").style.color = s.margin>=0 ? "#047857" : "var(--red)";
-  $("tiktokMarginPct").textContent = fmtPct(t.marginPct);
-  $("tiktokMarginPct").style.color = t.margin>=0 ? "#047857" : "var(--red)";
+  // Persentase di header kartu = laba bersih (hasil akhir setelah iklan & operasional)
+  $("shopeeMarginPct").textContent = "Laba " + fmtPct(s.labaPct);
+  $("shopeeMarginPct").style.color = s.laba>=0 ? "#047857" : "var(--red)";
+  $("tiktokMarginPct").textContent = "Laba " + fmtPct(t.labaPct);
+  $("tiktokMarginPct").style.color = t.laba>=0 ? "#047857" : "var(--red)";
 
   var banner = $("compareBanner");
   if(!state.hargaJual){
-    banner.innerHTML = '<span class="icon">✏️</span><span class="text">Masukkan Harga Jual dan HPP di atas untuk melihat perbandingan margin.</span>';
+    banner.innerHTML = '<span class="icon">✏️</span><span class="text">Masukkan Harga Jual dan HPP di atas untuk melihat perbandingan laba.</span>';
   } else {
-    var diff = s.margin - t.margin;
+    var diff = s.laba - t.laba;
     if(Math.abs(diff) < 1){
-      banner.innerHTML = '<span class="icon">⚖️</span><span class="text">Margin bersih Shopee dan TikTok <b>hampir sama</b> untuk Harga Jual ini.</span>';
+      banner.innerHTML = '<span class="icon">⚖️</span><span class="text">Laba bersih Shopee dan TikTok <b>hampir sama</b> untuk Harga Jual ini.</span>';
     } else {
       var winner = diff>0 ? "Shopee" : "TikTok";
-      banner.innerHTML = '<span class="icon">🏆</span><span class="text">Margin bersih lebih tinggi di <b>'+winner+'</b>, selisih <b>'+fmtRp(Math.abs(diff))+'</b> dibanding platform lainnya.</span>';
+      banner.innerHTML = '<span class="icon">🏆</span><span class="text">Laba bersih lebih tinggi di <b>'+winner+'</b>, selisih <b>'+fmtRp(Math.abs(diff))+'</b> dibanding platform lainnya.</span>';
     }
   }
 }
@@ -336,6 +376,9 @@ function fillFormFromState(){
   $("fAdsShopee").value = state.adsShopee ? fmtNum(state.adsShopee) : "";
   $("fAdsTiktok").value = state.adsTiktok ? fmtNum(state.adsTiktok) : "";
   $("fBiayaProses").value = state.biayaProses ? fmtNum(state.biayaProses) : "";
+  $("rIklanShopee").value = state.iklanShopeePct || "";
+  $("rIklanTiktok").value = state.iklanTiktokPct || "";
+  $("rOperasional").value = state.operasionalPct || "";
   $("rShopeeAdm").value = state.shopee.admProduk;
   $("rShopeePromo").value = state.shopee.promoExtra;
   $("rShopeeOngkir").value = state.shopee.gratisOngkir;
@@ -350,6 +393,10 @@ bindMoneyInput($("fHpp"), function(v){ state.hpp=v; renderAll(); });
 bindMoneyInput($("fAdsShopee"), function(v){ state.adsShopee=v; renderAll(); });
 bindMoneyInput($("fAdsTiktok"), function(v){ state.adsTiktok=v; renderAll(); });
 bindMoneyInput($("fBiayaProses"), function(v){ state.biayaProses=v; renderAll(); });
+
+bindRateInput($("rIklanShopee"), function(v){ state.iklanShopeePct=v; renderAll(); });
+bindRateInput($("rIklanTiktok"), function(v){ state.iklanTiktokPct=v; renderAll(); });
+bindRateInput($("rOperasional"), function(v){ state.operasionalPct=v; renderAll(); });
 
 bindRateInput($("rShopeeAdm"), function(v){ state.shopee.admProduk=v; renderAll(); });
 bindRateInput($("rShopeePromo"), function(v){ state.shopee.promoExtra=v; renderAll(); });
