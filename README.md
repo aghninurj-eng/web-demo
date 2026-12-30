@@ -7,13 +7,13 @@ Tiap halaman punya folder sendiri: `index.html` untuk tampilan, `Code.gs` untuk 
 
 | Folder | Code.gs di repo |
 |---|---|
-| `advertiser/` | belum |
+| `advertiser/` | ada |
 | `dashboard/` | ada |
-| `hostlive/` | belum |
+| `hostlive/` | ada |
 | `kalender/` | ada |
 | `kalkulator/` | tidak memakai server |
 | `merge-laporan/` | tidak memakai server |
-| `operasional/` | belum |
+| `operasional/` | ada |
 | `pengajuan/` | tidak memakai server |
 | `produksi/` | belum |
 
