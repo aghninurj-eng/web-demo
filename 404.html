@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<title>Halaman tidak ditemukan</title>
+<script>
+// Alamat lama seperti dashboard.html dialihkan ke struktur folder yang baru
+(function(){
+  var m = location.pathname.match(/^(.*\/)(advertiser|dashboard|hostlive|kalender|kalkulator|merge-laporan|operasional|pengajuan|produksi)\.html$/);
+  if(m) window.top.location.replace(m[1] + "index.html#" + m[2]);
+})();
+</script>
+</head>
+<body>Halaman tidak ditemukan.</body>
+</html>

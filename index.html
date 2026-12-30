@@ -78,7 +78,7 @@ body{font-family:'Inter',sans-serif;background:#F8F9FB;display:flex;height:100vh
 </div>
 
 <script>
-// Untuk menambah halaman baru: tambahkan link di sidebar dengan data-page="nama-file"
+// Untuk menambah halaman baru: tambahkan link di sidebar dengan data-page="nama-folder"
 var DEFAULT_PAGE = "kalender";
 var links = {};
 document.querySelectorAll(".nav-item[data-page]").forEach(function(a){ links[a.dataset.page] = a; });
@@ -94,7 +94,7 @@ function showPage(){
   var page = currentPage();
   if(!frames[page]){
     var f = document.createElement("iframe");
-    f.src = page + ".html";
+    f.src = page + "/index.html";
     f.title = links[page].textContent.trim();
     document.getElementById("frames").appendChild(f);
     frames[page] = f;
