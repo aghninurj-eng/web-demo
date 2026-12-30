@@ -8,10 +8,11 @@
 <link rel="icon" href="favicon.ico" sizes="48x48"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://script.google.com" crossorigin/>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap"/>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --navy:#151829;--navy-2:#232A52;--blue:#4F6EF7;--blue-deep:#2E45CC;--blue-lt:#EEF1FE;
@@ -959,10 +960,13 @@ table.data-table tbody tr:hover{background:var(--blue-lt)}
 <div id="toast"></div>
 <div id="loading"><span id="loadingText">Memuat…</span></div>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <script>
 // ── STREAMING_CHUNK: Mendefinisikan jembatan database demo dengan Local Storage ──
 var GAS_URL = "https://script.google.com/macros/s/AKfycbx_ihJa8K5k7DrTPxlvzIvwZ3J6HdrF8uhQ2O294ePf7oLpLyyCYkU01nWdbjoJPjrQHw/exec";
-var GATE_PASSWORD = "admin3";
+var accessKey = ""; // diperiksa oleh server, tidak disimpan di kode
+var keyHash = "";
+var KEY_HASH_KEY = "dash_sales_key_hash";
 
 var DEFAULT_DEMO_DATA = {
   sales: [
@@ -1004,9 +1008,27 @@ function saveLocalDemoData(data) {
 
 function $(id){ return document.getElementById(id); }
 
+// ── CACHE DATA: tampilkan data terakhir dulu, lalu perbarui di belakang layar ──
+var CACHE_KEY = "dash_sales_cache_v1";
+var dataVersion = 0; // naik setiap ada perubahan data, supaya respons lama diabaikan
+function readCache(){
+  try { return localStorage.getItem(CACHE_KEY); } catch(e) { return null; }
+}
+function writeCache(json){
+  try { localStorage.setItem(CACHE_KEY, json); }
+  catch(e) { clearCache(); } // data terlalu besar untuk disimpan
+}
+function clearCache(){
+  try { localStorage.removeItem(CACHE_KEY); } catch(e) {}
+}
+function invalidateData(){ dataVersion++; clearCache(); }
+var refreshPending = false;
+
 // ── STREAMING_CHUNK: Mengonfigurasi callGS untuk mendukung persistence layer ──
 function callGS(fn, arg){
-  return new Promise(function(resolve, reject){
+  var isWrite = fn !== "getDashboardData";
+  if(isWrite) invalidateData();
+  var request = new Promise(function(resolve, reject){
     if (GAS_URL.indexOf("GANTI_DENGAN_") > -1) {
       console.warn("Menggunakan Local Storage Demo Mode.");
       var demoDb = getLocalDemoData();
@@ -1056,19 +1078,22 @@ function callGS(fn, arg){
       return;
     }
 
-    if(fn === "getDashboardData"){
-      fetch(GAS_URL + "?action=getDashboardData")
-        .then(function(res){ return res.json(); })
-        .then(resolve).catch(reject);
-      return;
-    }
-    fetch(GAS_URL, { method:"POST", body: JSON.stringify({ action: fn, payload: arg }) })
+    fetch(GAS_URL, { method:"POST", body: JSON.stringify({ action: fn, payload: arg, key: accessKey }) })
       .then(function(res){ return res.json(); })
       .then(function(result){
-        if(result && result.success === false){ reject(result.error || "Gagal"); return; }
+        if(result && result.success === false){
+          if(result.error === "UNAUTHORIZED") lockApp("Password salah, coba lagi.");
+          reject(result.error || "Gagal"); return;
+        }
         resolve(result);
       }).catch(reject);
   });
+  if(isWrite){
+    // Kalau data diubah saat pembaruan masih berjalan, ambil ulang setelah perubahan selesai
+    var reload = function(){ if(refreshPending) loadDashboardData(); };
+    request.then(reload, reload);
+  }
+  return request;
 }
 
 // ── CUSTOM CONFIRM DIALOG ──
@@ -1098,22 +1123,6 @@ $("confirmOkBtn").addEventListener("click", function() {
   confirmCallback = null;
 });
 
-(function(){
-  if(sessionStorage.getItem("dash_authed") === "1"){ unlockApp(); return; }
-  $("authBtn").addEventListener("click", tryUnlock);
-  $("authInput").addEventListener("keydown", function(e){ if(e.key==="Enter") tryUnlock(); });
-  $("authInput").focus();
-  function tryUnlock(){
-    if($("authInput").value === GATE_PASSWORD){
-      sessionStorage.setItem("dash_authed","1");
-      unlockApp();
-    } else {
-      $("authError").textContent = "Password salah, coba lagi.";
-      $("authCard").classList.remove("shake"); void $("authCard").offsetWidth; $("authCard").classList.add("shake");
-      $("authInput").value = ""; $("authInput").focus();
-    }
-  }
-})();
 function unlockApp(){
   $("authGate").style.display = "none";
   $("appRoot").style.display = "block";
@@ -1164,15 +1173,52 @@ function getRequiredFields() {
 }
 
 // ── DATA LOAD ──
+function applyData(data){
+  state.sales = data.sales || [];
+  state.returs = data.returs || [];
+  state.targets = data.targets || {};
+  renderAll();
+}
+
 function loadDashboardData(){
-  setLoading(true, "Memuat data…");
-  callGS("getDashboardData").then(function(data){
-    state.sales = data.sales || [];
-    state.returs = data.returs || [];
-    state.targets = data.targets || {};
+  var version = ++dataVersion;
+  // Data tersimpan hanya ditampilkan kalau password sama dengan yang pernah diterima server
+  var cachedJson = (keyHash && readKeyHash() === keyHash) ? readCache() : null, shown = false;
+  refreshPending = true;
+  if(cachedJson){
+    try { applyData(JSON.parse(cachedJson)); shown = true; }
+    catch(e) { clearCache(); }
+  }
+  if(shown){
     setLoading(false);
-    renderAll();
-  }).catch(function(err){ console.error(err); setLoading(false); showToast("Gagal memuat data"); });
+    $("topbarSub").textContent += " · memperbarui…";
+  } else {
+    setLoading(true, "Memuat data…");
+  }
+
+  callGS("getDashboardData").then(function(data){
+    if(version !== dataVersion) return; // sudah ada pemuatan/perubahan yang lebih baru
+    refreshPending = false;
+    if(!data || !Array.isArray(data.sales)) throw new Error((data && data.error) || "Format data tidak sesuai");
+    var json = JSON.stringify(data);
+    try { if(keyHash) localStorage.setItem(KEY_HASH_KEY, keyHash); } catch(e) {}
+    setLoading(false);
+    // Kalau datanya sama persis, tidak perlu menggambar ulang grafik
+    if(shown && json === cachedJson){
+      $("topbarSub").textContent = state.sales.length + " baris penjualan · " + state.returs.length + " baris retur";
+      return;
+    }
+    writeCache(json);
+    applyData(data);
+  }).catch(function(err){
+    if(version !== dataVersion) return;
+    refreshPending = false;
+    console.error(err);
+    setLoading(false);
+    if(err === "UNAUTHORIZED") return;
+    if(shown) $("topbarSub").textContent = "Data tersimpan (belum diperbarui)";
+    showToast(shown ? "Gagal memperbarui, menampilkan data tersimpan" : "Gagal memuat data", 5000);
+  });
 }
 
 // ── HELPERS ──
@@ -2288,9 +2334,30 @@ function parseDateValue(val){
   if(!isNaN(d)) return toYMDLocal(d);
   return s;
 }
+var xlsxPromise = null;
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  if(!xlsxPromise){
+    xlsxPromise = new Promise(function(resolve, reject){
+      var el = document.createElement("script");
+      el.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      el.onload = resolve;
+      el.onerror = function(){ xlsxPromise = null; el.remove(); reject(new Error("Library Excel gagal dimuat")); };
+      document.head.appendChild(el);
+    });
+  }
+  return xlsxPromise;
+}
 function handleFile(file){
   if(!file) return;
   setLoading(true, "Membaca file…");
+  loadXLSX().then(function(){ readFile(file); }).catch(function(err){
+    console.error(err);
+    setLoading(false);
+    showToast(err.message + ", periksa koneksi lalu coba lagi");
+  });
+}
+function readFile(file){
   var reader = new FileReader();
   reader.onload = function(e){
     try{
@@ -2543,6 +2610,51 @@ function deleteRawRow(id){
 }
 $("rawSearch").addEventListener("input", function(e){ state.rawSearch = e.target.value; state.rawPage = 1; renderRawTable(); });
 
+// Dijalankan paling akhir supaya semua variabel sudah siap saat data tersimpan ditampilkan
+function readKeyHash(){
+  try { return localStorage.getItem(KEY_HASH_KEY); } catch(e) { return null; }
+}
+function hashKey(key){
+  if(!window.crypto || !crypto.subtle) return Promise.resolve("");
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function(buf){
+    return Array.from(new Uint8Array(buf)).map(function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+  });
+}
+function signIn(key){
+  accessKey = key;
+  return hashKey(key).then(function(hash){
+    keyHash = hash;
+    sessionStorage.setItem("dash_key", key);
+    unlockApp();
+  });
+}
+function lockApp(message){
+  // Kalau password yang tersimpan sudah tidak berlaku, buang juga datanya
+  if(keyHash && readKeyHash() === keyHash){
+    clearCache();
+    try { localStorage.removeItem(KEY_HASH_KEY); } catch(e) {}
+  }
+  accessKey = ""; keyHash = "";
+  sessionStorage.removeItem("dash_key");
+  state.sales = []; state.returs = []; state.targets = {};
+  setLoading(false);
+  $("appRoot").style.display = "none";
+  $("authGate").style.display = "";
+  $("authError").textContent = message;
+  $("authInput").value = ""; $("authInput").focus();
+}
+(function(){
+  function tryUnlock(){
+    var key = $("authInput").value;
+    if(!key) return;
+    $("authError").textContent = "";
+    signIn(key);
+  }
+  $("authBtn").addEventListener("click", tryUnlock);
+  $("authInput").addEventListener("keydown", function(e){ if(e.key==="Enter") tryUnlock(); });
+  var saved = sessionStorage.getItem("dash_key");
+  if(saved) signIn(saved); else $("authInput").focus();
+})();
 window.onload = function() {
   updateDateTriggerUI();
 };
