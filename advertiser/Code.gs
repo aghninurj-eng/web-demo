@@ -24,38 +24,17 @@ const COLS_KONTEN = ["id","produk","channel","masalahListing","dampak","perbaika
 const COLS_EVAL   = ["id","periode","kategoriTindakan","produk","channel","tindakan","target","hasil","berhasil","alasan","tindakLanjut"];
 const COLS_META   = ["key","value"];
 
-// ── Auth token ────────────────────────────────────────────────
-// WAJIB diisi sebelum halaman dibuka ke publik, kalau tidak semua
-// request akan ditolak. Set di: Project Settings ▸ Script Properties
-// ▸ key "APP_TOKEN". Nilainya HARUS sama persis dengan variabel
-// GATE_PASSWORD di advertiser.html (dipakai ulang sebagai token).
-const APP_TOKEN = PropertiesService.getScriptProperties().getProperty("APP_TOKEN") || "";
-
-function isAuthorized_(token) {
-  return !!APP_TOKEN && token === APP_TOKEN;
+// Password disimpan di Project Settings > Script Properties (key ACCESS_KEY), bukan di kode
+function checkAccess_(key) {
+  const accessKey = PropertiesService.getScriptProperties().getProperty("ACCESS_KEY");
+  if (!accessKey) return "ACCESS_KEY belum diset di Script Properties";
+  return key === accessKey ? "" : "UNAUTHORIZED";
 }
 
 // ── Entry Point: GET ─────────────────────────────────────────
-// Dipanggil dari advertiser.html via fetch(URL + "?action=getReport")
-function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || "";
-  const token  = (e && e.parameter && e.parameter.token) || "";
-
-  if (action === "getReport") {
-    if (!isAuthorized_(token)) {
-      return jsonResponse_({ success: false, error: "Unauthorized" });
-    }
-    return jsonResponse_({
-      meta:     getMeta(),
-      products: getRows_(SHEET_PRODUK, COLS_PRODUK),
-      content:  getRows_(SHEET_KONTEN, COLS_KONTEN),
-      evals:    getRows_(SHEET_EVAL, COLS_EVAL)
-    });
-  }
-
-  return ContentService.createTextOutput(
-    "Advertiser Report API is running. Gunakan ?action=getReport untuk membaca data."
-  );
+// Data tidak bisa dibaca lewat GET. Semua permintaan lewat POST + password.
+function doGet() {
+  return ContentService.createTextOutput("Advertiser Report API is running.");
 }
 
 // ── Entry Point: POST ────────────────────────────────────────
@@ -63,13 +42,21 @@ function doPost(e) {
   let result;
   try {
     const body = JSON.parse(e.postData.contents);
-    if (!isAuthorized_(body.token)) {
-      return jsonResponse_({ success: false, error: "Unauthorized" });
-    }
+    const denied = checkAccess_(body.key);
+    if (denied) return jsonResponse_({ success: false, error: denied });
     const action  = body.action;
     const payload = body.payload;
 
     switch (action) {
+      case "getReport":
+        result = {
+          meta:     getMeta(),
+          products: getRows_(SHEET_PRODUK, COLS_PRODUK),
+          content:  getRows_(SHEET_KONTEN, COLS_KONTEN),
+          evals:    getRows_(SHEET_EVAL, COLS_EVAL)
+        };
+        break;
+
       case "addProduct":    result = addRow_(SHEET_PRODUK, COLS_PRODUK, payload); break;
       case "updateProduct": result = updateRow_(SHEET_PRODUK, COLS_PRODUK, payload); break;
       case "deleteProduct": result = deleteRow_(SHEET_PRODUK, payload); break;

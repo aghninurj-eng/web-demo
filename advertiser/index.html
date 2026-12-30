@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <script src="../embed.js"></script>
+<script src="../auth.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Laporan Advertiser Mingguan</title>
@@ -448,12 +449,6 @@ input[type=checkbox]{width:16px;height:16px;cursor:pointer}
 <script>
 // ── GANTI dengan URL Web App Apps Script khusus laporan advertiser (harus berakhiran /exec) ──
 var GAS_URL = "https://script.google.com/macros/s/AKfycbzWHuiICPSimh0J60AxTIjvkQvQL1zs7CluKOKOnOeVqkHcqSlYi-Eyvqf93Nv3EnVOAQ/exec";
-// Token otorisasi yang dikirim otomatis ke Apps Script di setiap request (tidak ada
-// layar login — tim langsung masuk ke laporan). Backend akan menolak request kalau
-// nilai ini tidak cocok dengan Script Property "APP_TOKEN" di Code_Advertiser.gs.
-// Ini BUKAN pengaman kuat (nilainya terlihat di "View Source"), hanya mencegah URL
-// Apps Script dipanggil langsung oleh orang yang tidak pernah membuka halaman ini.
-var APP_TOKEN = "admin1";
 
 // Daftar channel/akun iklan yang dikelola. Dipakai untuk dropdown di form
 // Produk/Konten/Eval dan filter channel di tab Produk — mencegah typo/variasi
@@ -474,26 +469,10 @@ buildChannelSelects();
 
 // ── APPS SCRIPT BRIDGE ──
 function callGS(fn, arg){
-  return new Promise(function(resolve, reject){
-    if(fn === "getReport"){
-      fetch(GAS_URL + "?action=getReport&token=" + encodeURIComponent(APP_TOKEN))
-        .then(function(res){ return res.json(); })
-        .then(function(result){
-          if(result && result.success === false){ reject(result.error || "Gagal"); return; }
-          resolve(result);
-        }).catch(reject);
-      return;
-    }
-    fetch(GAS_URL, { method:"POST", body: JSON.stringify({ action: fn, payload: arg, token: APP_TOKEN }) })
-      .then(function(res){ return res.json(); })
-      .then(function(result){
-        if(result && result.success === false){ reject(result.error || "Gagal"); return; }
-        resolve(result);
-      }).catch(reject);
-  });
+  return kyxRequest(GAS_URL, fn, arg);
 }
 
-// ── AUTO-LOAD (tanpa layar login — token API tetap dikirim otomatis di latar belakang) ──
+// ── AUTO-LOAD (password diminta oleh auth.js bila belum ada) ──
 loadReport();
 
 // ── STATE ──

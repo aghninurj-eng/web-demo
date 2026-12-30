@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <script src="../embed.js"></script>
+<script src="../auth.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Hostlive & Content Commerce</title>
@@ -354,32 +355,14 @@ tbody tr:hover{background:var(--gray-50)}
 // ── GANTI dengan URL Web App Apps Script khusus hostlive (harus berakhiran /exec) ──
 var GAS_URL = "https://script.google.com/macros/s/AKfycbzHoeXxQ9bl69rR1DLpP-U8b2Ho8LFiOC3OmIhAh0gjpz4Q2Y2HhhY39rI98V9Qmflk/exec";
 
-// ── Koneksi ke halaman Advertiser (project Apps Script TERPISAH) ──
-// Tab "Update Konten" membaca & menulis LANGSUNG ke sheet Advertiser (sumber
-// datanya tetap satu, tidak disalin ke sini). GANTI dengan URL Web App project
-// Advertiser, dan ADV_APP_TOKEN harus SAMA PERSIS dengan variabel APP_TOKEN di
-// advertiser.html / Script Property APP_TOKEN pada project Advertiser tersebut.
+// Advertiser. Password (ACCESS_KEY) kedua project harus sama.
 var ADV_GAS_URL = "https://script.google.com/macros/s/AKfycbzWHuiICPSimh0J60AxTIjvkQvQL1zs7CluKOKOnOeVqkHcqSlYi-Eyvqf93Nv3EnVOAQ/exec";
-var ADV_APP_TOKEN = "admin1";
 
 function $(id){ return document.getElementById(id); }
 
 // ── APPS SCRIPT BRIDGE ──
 function callGS(fn, arg){
-  return new Promise(function(resolve, reject){
-    if(fn === "getActivities"){
-      fetch(GAS_URL + "?action=getActivities")
-        .then(function(res){ return res.json(); })
-        .then(resolve).catch(reject);
-      return;
-    }
-    fetch(GAS_URL, { method:"POST", body: JSON.stringify({ action: fn, payload: arg }) })
-      .then(function(res){ return res.json(); })
-      .then(function(result){
-        if(result && result.success === false){ reject(result.error || "Gagal"); return; }
-        resolve(result);
-      }).catch(reject);
-  });
+  return kyxRequest(GAS_URL, fn, arg);
 }
 
 // ── STATE ──
@@ -445,10 +428,8 @@ function loadActivities(){
 
 // ── DATA LOAD: KONTEN DARI ADVERTISER ──
 function loadKontenAdvertiser(){
-  fetch(ADV_GAS_URL + "?action=getReport&token=" + encodeURIComponent(ADV_APP_TOKEN))
-    .then(function(res){ return res.json(); })
+  kyxRequest(ADV_GAS_URL, "getReport")
     .then(function(data){
-      if(data && data.success === false){ throw new Error(data.error || "Gagal memuat konten"); }
       kontenState.items = (data.content || []).filter(function(c){ return !c.selesai; });
       renderKonten();
     })
@@ -659,17 +640,15 @@ function confirmKontenDone(){
     dampak:c.dampak, perbaikan:c.perbaikan, deadline:c.deadline,
     pic: $("kdPic").value, selesai: true };
   setLoading(true, "Menyimpan…");
-  fetch(ADV_GAS_URL, { method:"POST", body: JSON.stringify({ action:"updateContent", payload:payload, token:ADV_APP_TOKEN }) })
-    .then(function(res){ return res.json(); })
-    .then(function(result){
+  kyxRequest(ADV_GAS_URL, "updateContent", payload)
+    .then(function(){
       setLoading(false);
-      if(result && result.success === false){ showToast("Gagal: "+(result.error||"")); return; }
       kontenState.items = kontenState.items.filter(function(e){ return e.id!==id; });
       closeKontenDoneModal();
       renderKonten();
       showToast("✓ Konten ditandai selesai");
     })
-    .catch(function(err){ console.error(err); setLoading(false); showToast("Gagal menyimpan"); });
+    .catch(function(err){ console.error(err); setLoading(false); showToast("Gagal menyimpan: "+err); });
 }
 
 function renderAll(){ renderRingkasan(); renderTable(); }

@@ -29,16 +29,9 @@ var HEADERS = [
 
 // ── ROUTER ──
 
-function doGet(e) {
-  try {
-    var action = e.parameter.action;
-    if (action === "getDailyReports") {
-      return jsonOutput_(getDailyReports());
-    }
-    return jsonOutput_({ success: false, error: "Unknown action: " + action });
-  } catch (err) {
-    return jsonOutput_({ success: false, error: String(err) });
-  }
+// Data tidak bisa dibaca lewat GET. Semua permintaan lewat POST + password.
+function doGet() {
+  return ContentService.createTextOutput("Operasional API is running.");
 }
 
 function doPost(e) {
@@ -48,7 +41,12 @@ function doPost(e) {
     var payload = body.payload;
     var result;
 
-    if (action === "addDailyReport") {
+    var denied = checkAccess_(body.key);
+    if (denied) return jsonOutput_({ success: false, error: denied });
+
+    if (action === "getDailyReports") {
+      result = getDailyReports();
+    } else if (action === "addDailyReport") {
       result = addDailyReport(payload);
     } else if (action === "updateDailyReport") {
       result = updateDailyReport(payload);
@@ -61,6 +59,13 @@ function doPost(e) {
   } catch (err) {
     return jsonOutput_({ success: false, error: String(err) });
   }
+}
+
+// Password disimpan di Project Settings > Script Properties (key ACCESS_KEY), bukan di kode
+function checkAccess_(key) {
+  var accessKey = PropertiesService.getScriptProperties().getProperty("ACCESS_KEY");
+  if (!accessKey) return "ACCESS_KEY belum diset di Script Properties";
+  return key === accessKey ? "" : "UNAUTHORIZED";
 }
 
 function jsonOutput_(obj) {

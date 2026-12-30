@@ -13,16 +13,9 @@ const COLS_AKTIVITAS = [
 ];
 
 // ── Entry Point: GET ─────────────────────────────────────────
-function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || "";
-
-  if (action === "getActivities") {
-    return jsonResponse_(getRows_(SHEET_AKTIVITAS, COLS_AKTIVITAS));
-  }
-
-  return ContentService.createTextOutput(
-    "Hostlive & Content Commerce API is running. Gunakan ?action=getActivities untuk membaca data."
-  );
+// Data tidak bisa dibaca lewat GET. Semua permintaan lewat POST + password.
+function doGet() {
+  return ContentService.createTextOutput("Hostlive & Content Commerce API is running.");
 }
 
 // ── Entry Point: POST ────────────────────────────────────────
@@ -33,7 +26,11 @@ function doPost(e) {
     const action  = body.action;
     const payload = body.payload;
 
+    const denied = checkAccess_(body.key);
+    if (denied) return jsonResponse_({ success: false, error: denied });
+
     switch (action) {
+      case "getActivities":  result = getRows_(SHEET_AKTIVITAS, COLS_AKTIVITAS); break;
       case "addActivity":    result = addRow_(SHEET_AKTIVITAS, COLS_AKTIVITAS, payload); break;
       case "updateActivity": result = updateRow_(SHEET_AKTIVITAS, COLS_AKTIVITAS, payload); break;
       case "deleteActivity": result = deleteRow_(SHEET_AKTIVITAS, payload); break;
@@ -44,6 +41,13 @@ function doPost(e) {
     result = { success: false, error: err.message };
   }
   return jsonResponse_(result);
+}
+
+// Password disimpan di Project Settings > Script Properties (key ACCESS_KEY), bukan di kode
+function checkAccess_(key) {
+  const accessKey = PropertiesService.getScriptProperties().getProperty("ACCESS_KEY");
+  if (!accessKey) return "ACCESS_KEY belum diset di Script Properties";
+  return key === accessKey ? "" : "UNAUTHORIZED";
 }
 
 function jsonResponse_(obj) {

@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <script src="../embed.js"></script>
+<script src="../auth.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>KYX Space</title>
@@ -371,25 +372,7 @@ function makeRowId(){ return "r"+Date.now()+Math.random().toString(36).slice(2,7
 
 // ── APPS SCRIPT BRIDGE ──
 function callGS(fn, arg){
-  return new Promise(function(resolve, reject){
-    if(fn === "getDailyReports"){
-      fetch(GAS_URL + "?action=getDailyReports")
-        .then(function(res){ return res.json(); })
-        .then(resolve)
-        .catch(reject);
-      return;
-    }
-    fetch(GAS_URL, {
-      method: "POST",
-      body: JSON.stringify({ action: fn, payload: arg })
-    })
-      .then(function(res){ return res.json(); })
-      .then(function(result){
-        if(result && result.success === false){ reject(result.error || "Gagal"); return; }
-        resolve(result);
-      })
-      .catch(reject);
-  });
+  return kyxRequest(GAS_URL, fn, arg);
 }
 
 // ── KPI COMPUTATION ──
