@@ -2,7 +2,6 @@
 <html lang="id">
 <head>
 <script src="../embed.js"></script>
-<script src="../auth.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>KYX Space</title>
@@ -125,6 +124,21 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .ht-actions .del-btn:hover{background:#FEE2E2}
 .history-empty{text-align:center;color:var(--gray-400);font-size:13px;padding:30px 0}
 .note-flag{display:inline-block;font-size:10px;background:var(--amber-lt);color:var(--amber);padding:1px 6px;border-radius:10px;margin-left:5px;cursor:help}
+.history-table tbody tr[data-id]{cursor:pointer}
+.ht-actions .detail-btn{color:var(--blue);border-color:#C7D2FE}
+.ht-actions .detail-btn:hover{background:var(--blue-lt)}
+
+/* DETAIL MODAL */
+.detail-backdrop{position:fixed;inset:0;background:rgba(15,17,30,.45);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:300;padding:32px 16px;overflow-y:auto}
+.detail-backdrop.open{display:flex}
+.detail-modal{background:var(--white);border-radius:14px;width:760px;max-width:100%;padding:26px 28px;box-shadow:0 16px 48px rgba(15,17,30,.22)}
+.detail-modal-header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.detail-modal-title{font-size:17px;font-weight:700;flex:1}
+.detail-modal-close{width:32px;height:32px;border-radius:7px;border:1px solid var(--gray-200);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;color:var(--gray-600)}
+.detail-modal-close:hover{background:var(--gray-100)}
+.detail-modal-note{font-size:11.5px;color:var(--gray-600);margin-bottom:20px}
+.detail-modal .report-section{margin-bottom:20px}
+@media (max-width:560px){ .detail-modal{padding:20px 16px} .detail-backdrop{padding:12px 8px} }
 
 /* TOAST */
 .toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:var(--white);padding:11px 18px;border-radius:9px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(15,17,30,.22);z-index:999;transform:translateY(12px);opacity:0;transition:all .25s;pointer-events:none}
@@ -172,6 +186,67 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
 }
 #printHeader{ display:none; }
 #printReportList{ display:none; }
+
+/* ── TABS ── */
+.tab-bar{display:flex;gap:4px;border-bottom:1px solid var(--gray-200);margin-bottom:20px}
+.tab-btn{padding:10px 16px;font-size:13.5px;font-weight:600;font-family:'Inter',sans-serif;color:var(--gray-600);background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;display:flex;align-items:center}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-count{font-size:10.5px;font-weight:700;background:var(--amber-lt);color:var(--amber);padding:1px 7px;border-radius:20px;margin-left:7px}
+
+/* ── PELACAKAN RETUR ── */
+.kpi-card.clickable{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.kpi-card.clickable:hover{border-color:var(--blue)}
+.kpi-card.active{border-color:var(--blue);box-shadow:0 0 0 2px rgba(79,110,247,.18)}
+.rt-head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rt-staff{width:170px}
+.rt-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.rt-search{flex:1 1 240px;max-width:360px}
+.rt-sort{width:auto}
+.rt-check{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--gray-800);cursor:pointer;user-select:none}
+.rt-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--blue-lt);border:1px solid #C7D2FE;border-radius:9px;padding:9px 12px;margin-bottom:12px;font-size:12.5px}
+.rt-bulk .form-select{width:auto;padding:6px 10px;font-size:12.5px}
+.rt-bulk .btn{padding:6px 12px}
+.rt-num{text-align:right}
+.rt-sub{font-size:11px;color:var(--gray-400);margin-top:2px}
+.rt-trunc{max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-inv{background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--blue);cursor:pointer;text-align:left}
+.rt-inv:hover{text-decoration:underline}
+.history-table tr.rt-need td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+.rt-status-sel{padding:5px 8px;border-radius:20px;font-size:11.5px;font-weight:700;border:1px solid transparent;cursor:pointer;font-family:'Inter',sans-serif;outline:none}
+.st-belum_dicek{background:var(--gray-100);color:var(--gray-600)}
+.st-transit{background:var(--blue-lt);color:#3d5de8}
+.st-proses_retur{background:var(--amber-lt);color:var(--amber)}
+.st-retur_kembali{background:var(--green-lt);color:var(--green)}
+.fu-badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px}
+.fu-badge.bad{background:var(--red-lt);color:var(--red)}
+.fu-badge.warn{background:var(--amber-lt);color:var(--amber)}
+.fu-badge.ok{background:var(--gray-100);color:var(--gray-600)}
+.rt-more{text-align:center;margin-top:14px}
+.rt-error{text-align:center;padding:28px 10px;font-size:13px;color:var(--gray-600);line-height:1.6}
+.rt-error b{color:var(--red)}
+.rd-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 18px;background:var(--gray-50);border:1px solid var(--gray-100);border-radius:10px;padding:14px 16px;margin-bottom:20px}
+.rd-info dt{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--gray-600)}
+.rd-info dd{font-size:13px;font-weight:600;margin-top:2px;word-break:break-word}
+.form-textarea{resize:vertical;min-height:64px}
+.rd-tl-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray-100)}
+.rd-tl-item:last-child{border-bottom:none}
+.rd-tl-ico{width:26px;height:26px;border-radius:50%;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.rd-tl-body{flex:1;min-width:0;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.rd-tl-meta{font-size:11px;color:var(--gray-400);margin-top:2px;white-space:normal}
+.im-file{display:block;width:100%;padding:18px;border:2px dashed var(--gray-200);border-radius:10px;background:var(--gray-50);font-size:13px;cursor:pointer;font-family:'Inter',sans-serif}
+.im-summary{font-size:12.5px;line-height:1.7;background:var(--gray-50);border:1px solid var(--gray-100);border-radius:9px;padding:10px 14px;margin:14px 0}
+.im-summary .warn{color:var(--amber)}
+.im-hdr-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:12.5px;color:var(--gray-600)}
+.im-hdr-row .form-input{width:80px}
+@media (max-width:560px){ .rt-staff{width:100%} .rt-search{max-width:none} .tab-btn{padding:10px 10px;font-size:12.5px} }
+
+#rtKpi{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+@media (max-width:560px){
+  #rtKpi{grid-template-columns:1fr 1fr;gap:10px}
+  #rtKpi .kpi-card{padding:12px 13px}
+  #rtKpi .kpi-value{font-size:20px}
+}
 </style>
 </head>
 <body>
@@ -198,8 +273,8 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
 <div class="main">
   <div class="topbar">
     <button class="hamburger-btn" id="hamburgerBtn" aria-label="Menu">☰</button>
-    <div class="topbar-title">Operasional Harian</div>
-    <div class="topbar-controls">
+    <div class="topbar-title" id="topbarTitle">Operasional Harian</div>
+    <div class="topbar-controls" id="dailyControls">
       <button class="nav-arrow" id="prevBtn">&#8249;</button>
       <span class="date-label" id="dateLabel">—</span>
       <button class="nav-arrow" id="nextBtn">&#8250;</button>
@@ -209,6 +284,11 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
   </div>
 
   <div class="content-area">
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tabHarian">📝 Laporan Harian</button>
+      <button class="tab-btn" id="tabRetur">↩️ Pelacakan Retur<span class="tab-count" id="rtTabBadge" style="display:none"></span></button>
+    </div>
+    <div id="panelHarian">
     <!-- KPI -->
     <div class="section-label">Ringkasan KPI · 7 Hari Terakhir</div>
     <div class="kpi-grid" id="kpiGrid"></div>
@@ -287,6 +367,45 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
       <div class="report-card-title" style="margin-bottom:14px;">Riwayat Laporan</div>
       <div class="history-table-wrap" id="historyWrap"></div>
     </div>
+    </div><!-- /panelHarian -->
+
+    <!-- ══ PANEL: PELACAKAN RETUR ══ -->
+    <div id="panelRetur" style="display:none">
+      <div class="section-label">Ringkasan Pesanan Belum Lunas · klik kartu untuk memfilter</div>
+      <div class="kpi-grid" id="rtKpi"></div>
+
+      <div class="report-card">
+        <div class="report-card-header">
+          <div>
+            <div class="report-card-title">Daftar Pesanan Belum Lunas</div>
+            <div class="report-card-note" id="rtNote">Memuat…</div>
+          </div>
+          <div class="rt-head-actions">
+            <input class="form-input rt-staff" type="text" id="rtStaff" placeholder="Nama petugas" title="Nama dicatat di riwayat status dan follow-up"/>
+            <button class="btn btn-primary" id="rtImportBtn">⬆ Import dari Accurate</button>
+          </div>
+        </div>
+        <div class="rt-toolbar">
+          <input class="form-input rt-search" type="search" id="rtSearch" placeholder="Cari no. faktur, pelanggan, resi…"/>
+          <select class="form-select rt-sort" id="rtSort">
+            <option value="age_desc">Urutkan: Pesanan terlama</option>
+            <option value="age_asc">Urutkan: Pesanan terbaru</option>
+            <option value="fu_asc">Urutkan: Follow-up terlama</option>
+            <option value="amount_desc">Urutkan: Nilai terbesar</option>
+          </select>
+          <label class="rt-check"><input type="checkbox" id="rtNeedFu"/> Hanya yang perlu follow-up</label>
+        </div>
+        <div class="rt-bulk" id="rtBulk" style="display:none">
+          <b id="rtBulkCount"></b>
+          <span>Ubah status ke:</span>
+          <select class="form-select" id="rtBulkStatus"></select>
+          <button class="btn btn-primary" id="rtBulkApply">Terapkan</button>
+          <button class="btn btn-outline" id="rtBulkClear">Batal pilih</button>
+        </div>
+        <div class="history-table-wrap" id="rtTableWrap"></div>
+        <div class="rt-more" id="rtMore"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -297,12 +416,154 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
 </div>
 <div id="printReportList" style="display:none;margin-top:12px;"></div>
 
+<!-- DETAIL LAPORAN (bisa diedit) -->
+<div class="detail-backdrop" id="detailBackdrop">
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+    <div class="detail-modal-header">
+      <span class="detail-modal-title" id="dmTitle">Detail Laporan</span>
+      <button class="detail-modal-close" id="dmCloseBtn" aria-label="Tutup">×</button>
+    </div>
+    <div class="detail-modal-note">Ubah data lalu klik "Simpan Perubahan". Perubahan baru tersimpan setelah tombol itu ditekan.</div>
+
+    <div class="report-section">
+      <div class="report-section-title">📦 Pesanan</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tanggal Laporan</label>
+          <input class="form-input" type="date" id="dmDate"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sisa Pesanan Pending Kemarin (Paket)</label>
+          <input class="form-input" type="number" min="0" id="dmPendingYesterday"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keterangan Pending Kemarin</label>
+        <input class="form-input" type="text" id="dmPendingYesterdayNote" placeholder="Contoh: Menunggu stok datang"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pesanan Masuk Baru Hari Ini (Paket)</label>
+          <input class="form-input" type="number" min="0" id="dmNewOrders"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total Beban Pesanan Hari Ini (Paket)</label>
+          <input class="form-input readonly-field" type="number" id="dmTotalLoad" readonly/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Total Paket Berhasil Di-pickup Kurir (Paket)</label>
+          <input class="form-input" type="number" min="0" id="dmPickedUp"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total Paket Pending Hari Ini (Paket)</label>
+          <input class="form-input" type="number" min="0" id="dmPendingToday"/>
+        </div>
+      </div>
+      <div class="field-warning" id="dmLoadWarning"></div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">↩️ Retur</div>
+      <div class="repeat-rows" id="dmReturRows"></div>
+      <button class="repeat-add-btn" id="dmAddReturBtn" type="button">＋ Tambah Kategori Retur</button>
+      <div class="repeat-total">Total Retur: <b id="dmReturTotal">0</b> Paket</div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">🚚 Kesalahan Kirim</div>
+      <div class="repeat-rows" id="dmErrorRows"></div>
+      <button class="repeat-add-btn" id="dmAddErrorBtn" type="button">＋ Tambah Jenis Kesalahan</button>
+      <div class="repeat-total">Total Kesalahan Kirim: <b id="dmErrorTotal">0</b> Paket</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="dmDeleteBtn">Hapus Laporan</button>
+      <button class="btn btn-outline" id="dmCancelBtn">Batal</button>
+      <button class="btn btn-primary" id="dmSaveBtn">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: IMPORT DARI ACCURATE ══ -->
+<div class="detail-backdrop" id="imBackdrop">
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="imTitle">
+    <div class="detail-modal-header">
+      <span class="detail-modal-title" id="imTitle">Import Pesanan Belum Lunas dari Accurate</span>
+      <button class="detail-modal-close" id="imCloseBtn" aria-label="Tutup">×</button>
+    </div>
+    <div class="detail-modal-note">Unggah file ekspor daftar faktur/piutang belum lunas dari Accurate (.xlsx, .xls, atau .csv). Pesanan yang sudah ada di daftar tidak di-reset: status dan riwayat follow-up tetap, hanya data tagihannya yang diperbarui.</div>
+    <input class="im-file" type="file" id="imFile" accept=".xlsx,.xls,.csv,.txt"/>
+    <div id="imBody" style="display:none">
+      <div class="form-group" id="imSheetWrap" style="margin-top:14px;display:none">
+        <label class="form-label">Sheet</label>
+        <select class="form-select" id="imSheet"></select>
+      </div>
+      <div class="report-section" style="margin-top:18px">
+        <div class="report-section-title">🔗 Pemetaan Kolom</div>
+        <div class="im-hdr-row">Baris judul kolom berada di baris ke- <input class="form-input" type="number" min="1" id="imHdrRow"/> <span>(terdeteksi otomatis, ubah jika salah)</span></div>
+        <div class="form-row" id="imMapGrid"></div>
+      </div>
+      <div class="im-summary" id="imSummary"></div>
+      <div class="history-table-wrap" id="imPreview"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="imCancelBtn">Batal</button>
+      <button class="btn btn-primary" id="imGoBtn" disabled>Import Pesanan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: DETAIL PESANAN RETUR ══ -->
+<div class="detail-backdrop" id="rtDetailBackdrop">
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+    <div class="detail-modal-header">
+      <span class="detail-modal-title" id="rdTitle">Pesanan</span>
+      <button class="detail-modal-close" id="rdCloseBtn" aria-label="Tutup">×</button>
+    </div>
+    <div class="detail-modal-note">Ubah status dan/atau catat follow-up, lalu klik "Simpan Update".</div>
+    <dl class="rd-info" id="rdInfo"></dl>
+    <div class="report-section">
+      <div class="report-section-title">✏️ Update Status & Follow-up</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Status Pesanan</label>
+          <select class="form-select" id="rdStatus"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Follow-up</label>
+          <input class="form-input" type="date" id="rdFuDate"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan Follow-up (opsional)</label>
+        <textarea class="form-textarea" id="rdFuText" rows="3" placeholder="Contoh: Sudah dihubungi ekspedisi, barang dijadwalkan sampai gudang 2 Jan"></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Catatan Internal (melekat di pesanan)</label>
+        <textarea class="form-textarea" id="rdNote" rows="2" placeholder="Contoh: Pelanggan minta refund, bukan tukar barang"></textarea>
+      </div>
+    </div>
+    <div class="report-section">
+      <div class="report-section-title">🕘 Riwayat</div>
+      <div id="rdHistory"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="rdDeleteBtn">Hapus dari Daftar</button>
+      <button class="btn btn-outline" id="rdCancelBtn">Tutup</button>
+      <button class="btn btn-primary" id="rdSaveBtn">Simpan Update</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div class="loading-overlay" id="loading">
   <div class="spinner"></div>
   <div class="loading-text" id="loadingText">Memuat…</div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 // ── CONSTANTS ──
 // ── GANTI dengan URL Web App Apps Script KHUSUS OPERASIONAL (project & spreadsheet berbeda dari Kalender) ──
@@ -372,7 +633,12 @@ function makeRowId(){ return "r"+Date.now()+Math.random().toString(36).slice(2,7
 
 // ── APPS SCRIPT BRIDGE ──
 function callGS(fn, arg){
-  return kyxRequest(GAS_URL, fn, arg);
+  return fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: fn, payload: arg }) })
+    .then(function(res){ return res.json(); })
+    .then(function(result){
+      if(result && result.success === false){ throw result.error || "Gagal"; }
+      return result;
+    });
 }
 
 // ── KPI COMPUTATION ──
@@ -699,7 +965,7 @@ function renderHistory(){
       +'<td>'+(r.pendingToday||0)+'</td>'
       +'<td>'+(r.returnsTotal||0)+'</td>'
       +'<td>'+(r.shippingErrorsTotal||0)+'</td>'
-      +'<td class="ht-actions"><button class="ht-edit">Edit</button><button class="del-btn ht-del">Hapus</button></td>'
+      +'<td class="ht-actions"><button class="detail-btn ht-detail">Detail</button><button class="ht-edit">Edit</button><button class="del-btn ht-del">Hapus</button></td>'
       +'</tr>';
   }).join("");
   $("historyWrap").innerHTML =
@@ -707,6 +973,18 @@ function renderHistory(){
     +'<th>Tanggal</th><th>Pending Kemarin</th><th>Baru</th><th>Beban</th><th>Pickup</th><th>Pending Hari Ini</th><th>Retur</th><th>Kesalahan Kirim</th><th>Aksi</th>'
     +'</tr></thead><tbody>'+rows+'</tbody></table>';
 
+  // Klik di mana saja pada baris (selain tombol) membuka detail laporan.
+  document.querySelectorAll(".history-table tbody tr[data-id]").forEach(function(tr){
+    tr.addEventListener("click", function(e){
+      if(e.target.closest("button")) return;
+      openDetailModal(tr.dataset.id);
+    });
+  });
+  document.querySelectorAll(".ht-detail").forEach(function(btn){
+    btn.addEventListener("click", function(e){
+      openDetailModal(e.target.closest("tr").dataset.id);
+    });
+  });
   document.querySelectorAll(".ht-edit").forEach(function(btn){
     btn.addEventListener("click", function(e){
       var tr = e.target.closest("tr");
@@ -723,6 +1001,154 @@ function renderHistory(){
     });
   });
 }
+
+// ── DETAIL LAPORAN (modal, bisa diedit) ──
+var dm = { id:null, returRows:[], errorRows:[] };
+
+function dmCalcTotalLoad(){
+  var py = parseInt($("dmPendingYesterday").value)||0;
+  var no = parseInt($("dmNewOrders").value)||0;
+  $("dmTotalLoad").value = py+no;
+  dmCheckWarning();
+}
+function dmCheckWarning(){
+  var total   = parseInt($("dmTotalLoad").value)||0;
+  var picked  = parseInt($("dmPickedUp").value)||0;
+  var pending = parseInt($("dmPendingToday").value)||0;
+  var w = $("dmLoadWarning");
+  if(total>0 && (picked+pending)!==total){
+    w.textContent = "⚠ Pickup ("+picked+") + Pending Hari Ini ("+pending+") = "+(picked+pending)+", belum sama dengan Total Beban ("+total+"). Cek kembali datanya.";
+    w.classList.add("show");
+  } else {
+    w.classList.remove("show");
+  }
+}
+function dmUpdateTotals(){
+  updateRowsFromDOM("dmReturRows", dm.returRows);
+  updateRowsFromDOM("dmErrorRows", dm.errorRows);
+  $("dmReturTotal").textContent = dm.returRows.reduce(function(s,r){ return s+(r.qty||0); },0);
+  $("dmErrorTotal").textContent = dm.errorRows.reduce(function(s,r){ return s+(r.qty||0); },0);
+}
+function dmRender(){
+  renderRepeatRows("dmReturRows", dm.returRows, RETUR_CATEGORIES);
+  renderRepeatRows("dmErrorRows", dm.errorRows, ERROR_CATEGORIES);
+  dmUpdateTotals();
+}
+function openDetailModal(id){
+  var r = state.reports.find(function(x){ return x.id===id; });
+  if(!r) return;
+  dm.id = id;
+  dm.returRows = cloneRows(r.returns);
+  dm.errorRows = cloneRows(r.shippingErrors);
+  $("dmTitle").textContent = "Detail Laporan — "+fmtDate(r.date);
+  $("dmDate").value = r.date;
+  $("dmPendingYesterday").value     = r.pendingYesterday||0;
+  $("dmPendingYesterdayNote").value = r.pendingYesterdayNote||"";
+  $("dmNewOrders").value            = r.newOrders||0;
+  $("dmPickedUp").value             = r.pickedUp||0;
+  $("dmPendingToday").value         = r.pendingToday||0;
+  dmCalcTotalLoad();
+  dmRender();
+  $("detailBackdrop").classList.add("open");
+}
+function closeDetailModal(){
+  $("detailBackdrop").classList.remove("open");
+  dm.id = null;
+}
+function saveDetailModal(){
+  var old = state.reports.find(function(x){ return x.id===dm.id; });
+  if(!old) return;
+
+  var date = $("dmDate").value;
+  if(!date){ showToast("Tanggal laporan harus diisi"); return; }
+  var dup = state.reports.some(function(x){ return x.id!==dm.id && x.date===date; });
+  if(dup){ showToast("Sudah ada laporan lain di tanggal "+fmtDate(date)); return; }
+
+  dmUpdateTotals();
+  if(dm.returRows.some(function(r){ return r.qty>0 && !r.category; })){ showToast("Pilih kategori untuk setiap baris retur"); return; }
+  if(dm.errorRows.some(function(r){ return r.qty>0 && !r.category; })){ showToast("Pilih jenis untuk setiap baris kesalahan kirim"); return; }
+
+  var py = parseInt($("dmPendingYesterday").value)||0;
+  var no = parseInt($("dmNewOrders").value)||0;
+  var returns = dm.returRows.filter(function(r){ return r.category && r.qty>0; })
+    .map(function(r){ return { category:r.category, qty:r.qty, note:r.note||"" }; });
+  var shippingErrors = dm.errorRows.filter(function(r){ return r.category && r.qty>0; })
+    .map(function(r){ return { category:r.category, qty:r.qty, note:r.note||"" }; });
+
+  var payload = {
+    id: dm.id,
+    date: date,
+    pendingYesterday: py,
+    pendingYesterdayNote: $("dmPendingYesterdayNote").value.trim(),
+    newOrders: no,
+    totalLoad: py+no,
+    pickedUp: parseInt($("dmPickedUp").value)||0,
+    pendingToday: parseInt($("dmPendingToday").value)||0,
+    returns: returns,
+    returnsTotal: returns.reduce(function(s,r){ return s+r.qty; },0),
+    shippingErrors: shippingErrors,
+    shippingErrorsTotal: shippingErrors.reduce(function(s,r){ return s+r.qty; },0)
+  };
+
+  var oldDate = old.date;
+  setLoading(true, "Menyimpan perubahan…");
+  callGS("updateDailyReport", payload).then(function(){
+    var idx = state.reports.findIndex(function(x){ return x.id===payload.id; });
+    if(idx>-1) state.reports[idx] = payload;
+    setLoading(false);
+    closeDetailModal();
+    showToast("✓ Detail laporan diperbarui");
+    // Kalau laporan yang diubah sedang tampil di form utama, segarkan form-nya juga.
+    if(state.activeDate===oldDate || state.activeDate===payload.date) setActiveDate(state.activeDate);
+    else { renderKPIs(); renderHistory(); }
+  }).catch(function(err){
+    console.error(err);
+    setLoading(false);
+    showToast("Gagal menyimpan perubahan");
+  });
+}
+function wireDetailRows(containerId, rowsKey, categories){
+  var el = $(containerId);
+  el.addEventListener("input", dmUpdateTotals);
+  el.addEventListener("change", dmUpdateTotals);
+  el.addEventListener("click", function(e){
+    if(!e.target.classList.contains("repeat-row-remove")) return;
+    var rid = e.target.closest(".repeat-row").dataset.rid;
+    updateRowsFromDOM(containerId, dm[rowsKey]);
+    dm[rowsKey] = dm[rowsKey].filter(function(r){ return r._rid!==rid; });
+    renderRepeatRows(containerId, dm[rowsKey], categories);
+    dmUpdateTotals();
+  });
+}
+wireDetailRows("dmReturRows", "returRows", RETUR_CATEGORIES);
+wireDetailRows("dmErrorRows", "errorRows", ERROR_CATEGORIES);
+$("dmAddReturBtn").addEventListener("click", function(){
+  updateRowsFromDOM("dmReturRows", dm.returRows);
+  dm.returRows.push({ _rid: makeRowId(), category:"", qty:0, note:"" });
+  renderRepeatRows("dmReturRows", dm.returRows, RETUR_CATEGORIES);
+});
+$("dmAddErrorBtn").addEventListener("click", function(){
+  updateRowsFromDOM("dmErrorRows", dm.errorRows);
+  dm.errorRows.push({ _rid: makeRowId(), category:"", qty:0, note:"" });
+  renderRepeatRows("dmErrorRows", dm.errorRows, ERROR_CATEGORIES);
+});
+$("dmPendingYesterday").addEventListener("input", dmCalcTotalLoad);
+$("dmNewOrders").addEventListener("input", dmCalcTotalLoad);
+$("dmPickedUp").addEventListener("input", dmCheckWarning);
+$("dmPendingToday").addEventListener("input", dmCheckWarning);
+$("dmSaveBtn").addEventListener("click", saveDetailModal);
+$("dmCancelBtn").addEventListener("click", closeDetailModal);
+$("dmCloseBtn").addEventListener("click", closeDetailModal);
+$("dmDeleteBtn").addEventListener("click", function(){
+  var r = state.reports.find(function(x){ return x.id===dm.id; });
+  if(!r) return;
+  if(!confirm("Hapus laporan tanggal "+fmtDate(r.date)+"?")) return;
+  var id = r.id, ymd = r.date;
+  closeDetailModal();
+  deleteReportById(id, ymd);
+});
+$("detailBackdrop").addEventListener("click", function(e){ if(e.target===$("detailBackdrop")) closeDetailModal(); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDetailModal(); });
 
 // ── NAV ──
 function navigateDay(dir){
@@ -839,8 +1265,673 @@ function loadReports(){
   });
 }
 
+// ══════════════════════════════════════════════════════════
+// PELACAKAN RETUR
+// ══════════════════════════════════════════════════════════
+var RETUR_STATUS = {
+  belum_dicek:   { label:"Belum Dicek" },
+  transit:       { label:"Masih Transit" },
+  proses_retur:  { label:"Proses Retur" },
+  retur_kembali: { label:"Retur Sudah Kembali" }
+};
+var RETUR_STATUS_KEYS = ["belum_dicek","transit","proses_retur","retur_kembali"];
+var FOLLOWUP_DAYS = 3;   // proses retur dianggap "perlu follow-up" jika belum di-follow-up >= sekian hari
+var RT_PAGE = 100;
+
+var retur = { orders:[], loaded:false, loading:false, loadError:"", filter:"all", needFu:false,
+              search:"", sort:"age_desc", sel:{}, limit:RT_PAGE, detailId:null };
+
+function escapeHtml(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function getStaff(){ try{ return localStorage.getItem("kyx_retur_staff")||""; }catch(e){ return ""; } }
+function setStaff(v){ try{ localStorage.setItem("kyx_retur_staff", v); }catch(e){} }
+
+// ── format & tanggal ──
+function fmtRp(n){ return "Rp "+Math.round(n||0).toLocaleString("id-ID"); }
+function fmtShort(ymd){
+  if(!ymd) return "–";
+  var d = parseDate(String(ymd).slice(0,10));
+  return d.getDate()+" "+MONTHS_ID[d.getMonth()].slice(0,3)+" "+d.getFullYear();
+}
+function pad2(n){ return String(n).padStart(2,"0"); }
+function nowStamp(){ var n=new Date(); return toYMD(n)+" "+pad2(n.getHours())+":"+pad2(n.getMinutes()); }
+function daysSince(ymd){
+  if(!ymd) return null;
+  return Math.round((parseDate(toYMDNow()) - parseDate(String(ymd).slice(0,10)))/86400000);
+}
+
+// ── parsing nilai dari file Accurate ──
+function normHeader(s){ return String(s==null?"":s).toLowerCase().replace(/[^a-z0-9]/g,""); }
+function cellStr(v){
+  if(v==null) return "";
+  if(typeof v==="number") return isFinite(v) ? (Number.isInteger(v) ? v.toFixed(0) : String(v)) : "";
+  if(v instanceof Date) return toYMD(v);
+  return String(v).trim();
+}
+function parseAmount(v){
+  if(typeof v==="number") return isFinite(v) ? Math.round(v*100)/100 : 0;
+  var s = String(v==null?"":v).trim();
+  if(!s) return 0;
+  var neg = /^\(.*\)$/.test(s) || /^[^\d(]*-/.test(s);
+  s = s.replace(/[^\d.,]/g,"");
+  if(!s) return 0;
+  var lastDot = s.lastIndexOf("."), lastCom = s.lastIndexOf(","), dec = "";
+  if(lastDot>-1 && lastCom>-1){
+    dec = lastDot>lastCom ? "." : ",";
+  } else if(lastDot>-1 || lastCom>-1){
+    var sep = lastDot>-1 ? "." : ",";
+    var cnt = s.split(sep).length-1;
+    var after = s.length - s.lastIndexOf(sep) - 1;
+    dec = (cnt===1 && after!==3) ? sep : "";
+  }
+  if(dec){
+    var idx = s.lastIndexOf(dec);
+    s = s.slice(0,idx).replace(/[.,]/g,"") + "." + s.slice(idx+1).replace(/[.,]/g,"");
+  } else {
+    s = s.replace(/[.,]/g,"");
+  }
+  var n = parseFloat(s);
+  if(!isFinite(n)) return 0;
+  return Math.round((neg?-n:n)*100)/100;
+}
+var MONTH_MAP = {jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,agt:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+function ymdStr(y,m,d){
+  y=+y; m=+m; d=+d;
+  if(y<100) y += 2000;
+  if(!(y>=1990 && y<=2100 && m>=1 && m<=12 && d>=1 && d<=31)) return "";
+  var chk = new Date(y,m-1,d);
+  if(chk.getMonth()!==m-1) return "";
+  return y+"-"+pad2(m)+"-"+pad2(d);
+}
+function parseDateAny(v){
+  if(v==null || v==="") return "";
+  if(v instanceof Date) return isNaN(v) ? "" : toYMD(v);
+  if(typeof v==="number"){
+    if(v>20000 && v<80000){           // serial tanggal Excel (dihitung UTC supaya tidak bergeser zona waktu)
+      var d = new Date(Date.UTC(1899,11,30) + Math.floor(v)*86400000);
+      return ymdStr(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate());
+    }
+    return "";
+  }
+  var s = String(v).trim(), m;
+  if((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return ymdStr(m[1],m[2],m[3]);
+  if((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))) return ymdStr(m[3],m[2],m[1]);   // format Indonesia: hari dulu
+  if((m = s.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]{3,})[\s\-\/.,]+(\d{2,4})/))){
+    var mo = MONTH_MAP[m[2].slice(0,3).toLowerCase()];
+    return mo ? ymdStr(m[3],mo,m[1]) : "";
+  }
+  return "";
+}
+
+// ── pemetaan kolom otomatis ──
+var RT_FIELDS = [
+  {key:"invoiceNo", label:"No. Faktur / Pesanan *", exact:["faktur","invoice","order","pesanan"],
+    like:["nofaktur","nomorfaktur","noinvoice","nomorinvoice","nopesanan","nomorpesanan","noorder","nomororder","notransaksi","nomortransaksi","nosalesorder"]},
+  {key:"orderDate", label:"Tanggal Pesanan / Faktur", exact:["tanggal","tgl","date"],
+    like:["tanggalfaktur","tglfaktur","tanggalpesanan","tglpesanan","tanggaltransaksi","tgltransaksi","tanggalinvoice"]},
+  {key:"customer",  label:"Pelanggan", exact:["customer","pelanggan","penerima"],
+    like:["namapelanggan","namacustomer","namapenerima"]},
+  {key:"resi",      label:"No. Resi", exact:["resi","awb","tracking"],
+    like:["noresi","nomorresi","noawb","nomorawb","notracking","nomortracking"]},
+  {key:"amount",    label:"Nilai / Sisa Tagihan", exact:["sisa","sisatagihan","outstanding","saldo","sisapiutang","sisahutang","belumdibayar","totalfaktur","jumlahtagihan","total","jumlah","nilai","nominal","amount"],
+    like:["sisatagihan","sisapiutang","outstanding"]},
+  {key:"accNote",   label:"Keterangan", exact:["keterangan","catatan","memo","deskripsi","description","note","notes"], like:["keterangan"]}
+];
+function rtAutoMap(headers){
+  var norm = headers.map(normHeader), used = {}, map = {};
+  RT_FIELDS.forEach(function(f){
+    var found = -1, i, s;
+    var syns = f.exact.concat(f.like);
+    for(s=0; s<syns.length && found<0; s++){
+      for(i=0; i<norm.length; i++){ if(!used[i] && norm[i]===syns[s]){ found=i; break; } }
+    }
+    for(s=0; s<f.like.length && found<0; s++){
+      for(i=0; i<norm.length; i++){ if(!used[i] && norm[i] && norm[i].indexOf(f.like[s])>=0){ found=i; break; } }
+    }
+    map[f.key] = found;
+    if(found>=0) used[found] = true;
+  });
+  return map;
+}
+function rtDetectHeaderRow(aoa){
+  var best = 0, bestScore = -1;
+  for(var r=0; r<Math.min(aoa.length,25); r++){
+    var row = aoa[r] || [];
+    var filled = row.filter(function(c){ return String(c==null?"":c).trim()!==""; }).length;
+    if(filled<2) continue;
+    var map = rtAutoMap(row.map(cellStr));
+    var score = 0;
+    Object.keys(map).forEach(function(k){ if(map[k]>=0) score++; });
+    if(map.invoiceNo>=0) score += 2;
+    if(score>bestScore){ bestScore=score; best=r; }
+  }
+  return best;
+}
+
+// ── CSV ──
+function parseCsvText(text){
+  if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
+  var sample = text.split(/\r?\n/).slice(0,10).join("\n");
+  var best = ",", bc = -1;
+  [",",";","\t","|"].forEach(function(d){
+    var c = sample.split(d).length-1;
+    if(c>bc){ bc=c; best=d; }
+  });
+  var rows=[], row=[], cur="", inQ=false;
+  for(var i=0;i<text.length;i++){
+    var ch = text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else inQ=false; }
+      else cur+=ch;
+    } else if(ch==='"'){ inQ=true; }
+    else if(ch===best){ row.push(cur); cur=""; }
+    else if(ch==="\n"||ch==="\r"){
+      if(ch==="\r" && text[i+1]==="\n") i++;
+      row.push(cur); cur=""; rows.push(row); row=[];
+    } else cur+=ch;
+  }
+  if(cur!=="" || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+
+// ── data pesanan ──
+function rtDerive(o){
+  var lastFu="", cnt=0, since="";
+  (o.history||[]).forEach(function(h){
+    var day = String(h.at||"").slice(0,10);
+    if(h.type==="followup"){ cnt++; if(day>lastFu) lastFu=day; }
+    if(h.type==="status" && day>since) since=day;
+  });
+  o._fuCount = cnt; o._lastFu = lastFu;
+  o._since = since || String(o.importedAt||"").slice(0,10);
+  return o;
+}
+function rtNormalize(o){
+  var d = o.orderDate ? parseDate(o.orderDate) : null;
+  var h = o.history;
+  if(typeof h==="string"){ try{ h = JSON.parse(h||"[]"); }catch(e){ h=[]; } }
+  if(!Array.isArray(h)) h = [];
+  return rtDerive({
+    id:String(o.invoiceNo), invoiceNo:String(o.invoiceNo),
+    orderDate:(d && !isNaN(d)) ? toYMD(d) : "",
+    customer:o.customer||"", resi:o.resi||"", amount:Number(o.amount)||0, accNote:o.accNote||"",
+    status: RETUR_STATUS[o.status] ? o.status : "belum_dicek",
+    internalNote:o.internalNote||"", history:h, importedAt:o.importedAt||""
+  });
+}
+function rtFind(id){ return retur.orders.find(function(o){ return o.id===id; }); }
+function needsFollowUp(o){
+  if(o.status!=="proses_retur") return false;
+  if(!o._lastFu) return true;
+  return daysSince(o._lastFu) >= FOLLOWUP_DAYS;
+}
+function rtStatusOptions(current, withPlaceholder){
+  return (withPlaceholder?'<option value="">— pilih status —</option>':"") +
+    RETUR_STATUS_KEYS.map(function(k){
+      return '<option value="'+k+'"'+(k===current?" selected":"")+'>'+RETUR_STATUS[k].label+'</option>';
+    }).join("");
+}
+function rtSnap(o){ return { status:o.status, internalNote:o.internalNote, history:o.history.slice() }; }
+function rtRestore(o,s){ o.status=s.status; o.internalNote=s.internalNote; o.history=s.history; rtDerive(o); }
+function rtApplyStatus(o, to, stamp){
+  o.history.push({ at: stamp||nowStamp(), type:"status", from:o.status, to:to, by:getStaff() });
+  o.status = to;
+  rtDerive(o);
+}
+
+// ── simpan ke backend (optimistis, dibatalkan jika gagal) ──
+function rtSave(items, snaps, okMsg){
+  var payload = items.map(function(o){
+    return { invoiceNo:o.invoiceNo, status:o.status, internalNote:o.internalNote||"", history:o.history };
+  });
+  return callGS("updateReturOrders", { updates:payload }).then(function(){
+    if(okMsg) showToast(okMsg);
+    return true;
+  }).catch(function(err){
+    console.error(err);
+    items.forEach(function(o,i){ rtRestore(o, snaps[i]); });
+    rtRender();
+    if(retur.detailId) rtFillDetail(false);
+    showToast("Gagal menyimpan, perubahan dibatalkan");
+    return false;
+  });
+}
+function rtLoad(){
+  retur.loading = true; retur.loadError = "";
+  if(!retur.loaded){ $("rtTableWrap").innerHTML = '<div class="history-empty">Memuat data retur…</div>'; }
+  return callGS("getReturOrders").then(function(data){
+    if(!Array.isArray(data)) throw new Error((data && data.error) || "Respons tidak valid");
+    if(data.length && !data.some(function(x){ return x && x.invoiceNo!=null; })) throw new Error("Backend belum mendukung data retur");
+    retur.orders = data.filter(function(x){ return x && x.invoiceNo!=null && String(x.invoiceNo)!==""; }).map(rtNormalize);
+    retur.loaded = true;
+  }).catch(function(err){
+    console.error(err);
+    retur.loadError = String(err && err.message || err);
+  }).then(function(){
+    retur.loading = false;
+    rtRender();
+  });
+}
+
+// ── filter & urutan ──
+function rtVisible(){
+  var q = retur.search.trim().toLowerCase();
+  var list = retur.orders.filter(function(o){
+    if(retur.filter!=="all" && o.status!==retur.filter) return false;
+    if(retur.needFu && !needsFollowUp(o)) return false;
+    if(q && (o.invoiceNo+" "+o.customer+" "+o.resi+" "+o.accNote).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  var s = retur.sort;
+  list.sort(function(a,b){
+    if(s==="age_asc")     return (b.orderDate||"").localeCompare(a.orderDate||"");
+    if(s==="amount_desc") return b.amount - a.amount;
+    if(s==="fu_asc")      return (a._lastFu||"").localeCompare(b._lastFu||"") || (a.orderDate||"9999").localeCompare(b.orderDate||"9999");
+    return (a.orderDate||"9999").localeCompare(b.orderDate||"9999");
+  });
+  return list;
+}
+function rtCounts(){
+  var c = { all:{n:0,amt:0}, need:0 };
+  RETUR_STATUS_KEYS.forEach(function(k){ c[k]={n:0,amt:0}; });
+  retur.orders.forEach(function(o){
+    c.all.n++; c.all.amt += o.amount;
+    c[o.status].n++; c[o.status].amt += o.amount;
+    if(needsFollowUp(o)) c.need++;
+  });
+  return c;
+}
+
+// ── render ──
+function rtRender(){
+  rtRenderKpi();
+  rtRenderTable();
+  var c = rtCounts(), b = $("rtTabBadge");
+  b.style.display = (retur.loaded && c.need>0) ? "" : "none";
+  b.textContent = c.need;
+  b.title = c.need+" pesanan proses retur perlu follow-up";
+}
+function rtRenderKpi(){
+  if(!retur.loaded){ $("rtKpi").innerHTML = ""; return; }
+  var c = rtCounts();
+  function card(key, label, n, sub){
+    return '<div class="kpi-card clickable'+(retur.filter===key?" active":"")+'" data-filter="'+key+'">'
+      +'<div class="kpi-card-head"><span class="kpi-card-label">'+label+'</span></div>'
+      +'<div class="kpi-value">'+n+'</div><div class="kpi-sub">'+sub+'</div></div>';
+  }
+  $("rtKpi").innerHTML =
+    card("all","📋 Semua Pesanan<br>Belum Lunas", c.all.n, fmtRp(c.all.amt))
+   +card("belum_dicek","🔎 Belum Dicek", c.belum_dicek.n, fmtRp(c.belum_dicek.amt))
+   +card("transit","🚚 Masih Transit", c.transit.n, fmtRp(c.transit.amt))
+   +card("proses_retur","↩️ Proses Retur", c.proses_retur.n,
+         (c.need>0?'<b style="color:var(--amber)">'+c.need+' perlu follow-up</b> · ':"")+fmtRp(c.proses_retur.amt))
+   +card("retur_kembali","✅ Retur Sudah<br>Kembali", c.retur_kembali.n, fmtRp(c.retur_kembali.amt));
+}
+function rtRenderBulk(){
+  var n = Object.keys(retur.sel).filter(function(k){ return retur.sel[k]; }).length;
+  $("rtBulk").style.display = n>0 ? "flex" : "none";
+  $("rtBulkCount").textContent = n+" pesanan dipilih";
+}
+function rtFuCell(o){
+  if(o.status==="proses_retur"){
+    if(!o._lastFu) return '<span class="fu-badge bad">Belum di-follow-up</span>';
+    var d = daysSince(o._lastFu);
+    var txt = (d<=0 ? "Hari ini" : d+" hari lalu")+" · "+o._fuCount+"×";
+    return '<span class="fu-badge '+(d>=FOLLOWUP_DAYS?"warn":"ok")+'">'+txt+'</span>';
+  }
+  if(!o._lastFu) return '<span class="rt-sub">–</span>';
+  return '<span class="rt-sub">'+fmtShort(o._lastFu)+' · '+o._fuCount+'×</span>';
+}
+function rtRenderTable(){
+  var wrap = $("rtTableWrap"), more = $("rtMore");
+  more.innerHTML = "";
+  if(retur.loadError){
+    wrap.innerHTML = '<div class="rt-error"><b>Gagal memuat data retur.</b><br>'
+      +'Pastikan kode Apps Script untuk retur sudah ditambahkan dan di-deploy ulang (lihat operasional/Code.gs).<br>'
+      +'<span class="rt-sub">'+escapeHtml(retur.loadError)+'</span><br><br>'
+      +'<button class="btn btn-outline" id="rtRetryBtn" style="margin:0 auto">Coba lagi</button></div>';
+    $("rtNote").textContent = "Data belum termuat";
+    rtRenderBulk(); return;
+  }
+  if(!retur.loaded) return;
+  Object.keys(retur.sel).forEach(function(k){ if(!rtFind(k)) delete retur.sel[k]; });
+  rtRenderBulk();
+  if(retur.orders.length===0){
+    wrap.innerHTML = '<div class="history-empty">Belum ada data pesanan. Klik <b>Import dari Accurate</b> untuk memuat pesanan belum lunas.</div>';
+    $("rtNote").textContent = "Belum ada data";
+    return;
+  }
+  var list = rtVisible();
+  $("rtNote").textContent = list.length+" dari "+retur.orders.length+" pesanan ditampilkan";
+  if(list.length===0){
+    wrap.innerHTML = '<div class="history-empty">Tidak ada pesanan yang cocok dengan filter.</div>';
+    return;
+  }
+  var shown = list.slice(0, retur.limit);
+  var allChecked = list.every(function(o){ return retur.sel[o.id]; });
+  var rows = shown.map(function(o){
+    var age = daysSince(o.orderDate);
+    return '<tr data-id="'+escapeHtml(o.id)+'"'+(needsFollowUp(o)?' class="rt-need"':"")+'>'
+      +'<td><input type="checkbox" class="rt-chk"'+(retur.sel[o.id]?" checked":"")+'/></td>'
+      +'<td><button class="rt-inv">'+escapeHtml(o.invoiceNo)+'</button><div class="rt-sub">'+fmtShort(o.orderDate)+'</div></td>'
+      +'<td><div class="rt-trunc" title="'+escapeHtml(o.customer)+'">'+escapeHtml(o.customer||"–")+'</div></td>'
+      +'<td><div class="rt-trunc" title="'+escapeHtml(o.resi+(o.accNote?" · "+o.accNote:""))+'">'+escapeHtml(o.resi||"–")+'</div>'
+        +(o.internalNote?'<div class="rt-sub rt-trunc" title="'+escapeHtml(o.internalNote)+'">📝 '+escapeHtml(o.internalNote)+'</div>':"")+'</td>'
+      +'<td class="rt-num">'+fmtRp(o.amount)+'</td>'
+      +'<td>'+(age==null?"–":age+" hari")+'</td>'
+      +'<td><select class="rt-status-sel st-'+o.status+'">'+rtStatusOptions(o.status)+'</select>'
+        +'<div class="rt-sub">sejak '+fmtShort(o._since)+'</div></td>'
+      +'<td>'+rtFuCell(o)+'</td>'
+      +'</tr>';
+  }).join("");
+  wrap.innerHTML = '<table class="history-table"><thead><tr>'
+    +'<th><input type="checkbox" id="rtChkAll"'+(allChecked?" checked":"")+' title="Pilih semua hasil filter"/></th>'
+    +'<th>Faktur</th><th>Pelanggan</th><th>Resi / Catatan</th><th class="rt-num">Nilai</th><th>Umur</th><th>Status</th><th>Follow-up</th>'
+    +'</tr></thead><tbody>'+rows+'</tbody></table>';
+  if(list.length>shown.length){
+    more.innerHTML = '<button class="btn btn-outline" id="rtMoreBtn" style="margin:0 auto">Tampilkan '+Math.min(RT_PAGE,list.length-shown.length)+' lagi (sisa '+(list.length-shown.length)+')</button>';
+  }
+}
+
+// ── aksi di tabel ──
+function rtChangeStatus(id, to){
+  var o = rtFind(id);
+  if(!o || o.status===to || !RETUR_STATUS[to]) return;
+  var snap = rtSnap(o);
+  rtApplyStatus(o, to);
+  rtRender();
+  rtSave([o],[snap],"✓ "+o.invoiceNo+" → "+RETUR_STATUS[to].label);
+}
+$("rtTableWrap").addEventListener("change", function(e){
+  var t = e.target;
+  if(t.classList.contains("rt-status-sel")){ rtChangeStatus(t.closest("tr").dataset.id, t.value); }
+  else if(t.classList.contains("rt-chk")){
+    var id = t.closest("tr").dataset.id;
+    if(t.checked) retur.sel[id]=true; else delete retur.sel[id];
+    rtRenderBulk();
+    var all = $("rtChkAll"); if(all) all.checked = rtVisible().every(function(o){ return retur.sel[o.id]; });
+  }
+  else if(t.id==="rtChkAll"){
+    rtVisible().forEach(function(o){ if(t.checked) retur.sel[o.id]=true; else delete retur.sel[o.id]; });
+    rtRenderTable();
+  }
+});
+$("rtTableWrap").addEventListener("click", function(e){
+  var t = e.target;
+  if(t.id==="rtRetryBtn"){ rtLoad(); return; }
+  if(t.classList.contains("rt-detail") || t.classList.contains("rt-inv")){ rtOpenDetail(t.closest("tr").dataset.id); }
+});
+$("rtMore").addEventListener("click", function(e){
+  if(e.target.id==="rtMoreBtn"){ retur.limit += RT_PAGE; rtRenderTable(); }
+});
+$("rtKpi").addEventListener("click", function(e){
+  var c = e.target.closest(".kpi-card"); if(!c) return;
+  retur.filter = c.dataset.filter; retur.limit = RT_PAGE; rtRender();
+});
+var rtSearchTimer = null;
+$("rtSearch").addEventListener("input", function(){
+  clearTimeout(rtSearchTimer);
+  var v = this.value;
+  rtSearchTimer = setTimeout(function(){ retur.search = v; retur.limit = RT_PAGE; rtRenderTable(); }, 150);
+});
+$("rtSort").addEventListener("change", function(){ retur.sort = this.value; rtRenderTable(); });
+$("rtNeedFu").addEventListener("change", function(){ retur.needFu = this.checked; retur.limit = RT_PAGE; rtRenderTable(); });
+$("rtStaff").value = getStaff();
+$("rtStaff").addEventListener("change", function(){ setStaff(this.value.trim()); });
+$("rtBulkStatus").innerHTML = rtStatusOptions("", true);
+$("rtBulkClear").addEventListener("click", function(){ retur.sel = {}; rtRenderTable(); });
+$("rtBulkApply").addEventListener("click", function(){
+  var to = $("rtBulkStatus").value;
+  if(!to){ showToast("Pilih status tujuan dulu"); return; }
+  var items = Object.keys(retur.sel).filter(function(k){ return retur.sel[k]; })
+    .map(rtFind).filter(function(o){ return o && o.status!==to; });
+  if(!items.length){ showToast("Semua pesanan terpilih sudah berstatus itu"); return; }
+  if(!confirm("Ubah status "+items.length+" pesanan menjadi \""+RETUR_STATUS[to].label+"\"?")) return;
+  var snaps = items.map(rtSnap), stamp = nowStamp();
+  items.forEach(function(o){ rtApplyStatus(o, to, stamp); });
+  retur.sel = {};
+  $("rtBulkStatus").value = "";
+  rtRender();
+  setLoading(true, "Menyimpan "+items.length+" perubahan…");
+  rtSave(items, snaps, "✓ "+items.length+" pesanan diubah ke "+RETUR_STATUS[to].label).then(function(){ setLoading(false); });
+});
+
+// ── detail pesanan ──
+function rtOpenDetail(id){
+  retur.detailId = id;
+  rtFillDetail(true);
+  $("rtDetailBackdrop").classList.add("open");
+}
+function rtCloseDetail(){ $("rtDetailBackdrop").classList.remove("open"); retur.detailId = null; }
+function rtFillDetail(resetForm){
+  var o = rtFind(retur.detailId); if(!o) return;
+  var age = daysSince(o.orderDate);
+  $("rdTitle").textContent = "Pesanan "+o.invoiceNo;
+  function item(dt,dd){ return '<div><dt>'+dt+'</dt><dd>'+dd+'</dd></div>'; }
+  $("rdInfo").innerHTML =
+    item("Tanggal Faktur", fmtShort(o.orderDate)+(age!=null?" · "+age+" hari lalu":""))
+   +item("Pelanggan", escapeHtml(o.customer||"–"))
+   +item("No. Resi", escapeHtml(o.resi||"–"))
+   +item("Nilai Tagihan", fmtRp(o.amount))
+   +item("Keterangan (Accurate)", escapeHtml(o.accNote||"–"))
+   +item("Status Saat Ini", '<span class="kpi-status '+({belum_dicek:"neutral",transit:"neutral",proses_retur:"warn",retur_kembali:"good"}[o.status])+'">'+RETUR_STATUS[o.status].label+'</span> <span class="rt-sub">sejak '+fmtShort(o._since)+'</span>');
+  $("rdStatus").innerHTML = rtStatusOptions(o.status);
+  if(resetForm){
+    $("rdFuDate").value = toYMDNow();
+    $("rdFuText").value = "";
+    $("rdNote").value = o.internalNote||"";
+  }
+  var items = o.history.map(function(h,i){ return {h:h,i:i}; }).sort(function(a,b){
+    return String(b.h.at||"").localeCompare(String(a.h.at||"")) || (b.i-a.i);
+  });
+  $("rdHistory").innerHTML = items.length ? items.map(function(x){
+    var h = x.h, day = String(h.at||"").slice(0,10), time = String(h.at||"").slice(11,16);
+    var body, ico;
+    if(h.type==="status"){
+      ico = "🔄";
+      body = 'Status: '+(RETUR_STATUS[h.from]?RETUR_STATUS[h.from].label:"–")+' → <b>'+(RETUR_STATUS[h.to]?RETUR_STATUS[h.to].label:escapeHtml(h.to))+'</b>';
+    } else { ico = "📞"; body = escapeHtml(h.text||""); }
+    return '<div class="rd-tl-item"><div class="rd-tl-ico">'+ico+'</div><div class="rd-tl-body">'+body
+      +'<div class="rd-tl-meta">'+fmtShort(day)+(time?" "+time:"")+(h.by?" · "+escapeHtml(h.by):"")+'</div></div></div>';
+  }).join("") : '<div class="repeat-empty">Belum ada riwayat status atau follow-up.</div>';
+}
+function rtSaveDetail(){
+  var o = rtFind(retur.detailId); if(!o) return;
+  var newStatus = $("rdStatus").value, text = $("rdFuText").value.trim();
+  var note = $("rdNote").value.trim(), date = $("rdFuDate").value || toYMDNow();
+  var snap = rtSnap(o), changed = false, time = nowStamp().slice(11);
+  if(newStatus!==o.status){ rtApplyStatus(o, newStatus); changed = true; }
+  if(text){ o.history.push({ at:date+" "+time, type:"followup", by:getStaff(), text:text }); changed = true; }
+  if(note!==(o.internalNote||"")){ o.internalNote = note; changed = true; }
+  if(!changed){ showToast("Tidak ada perubahan"); return; }
+  rtDerive(o);
+  rtRender();
+  setLoading(true, "Menyimpan…");
+  rtSave([o],[snap],"✓ Update tersimpan").then(function(ok){
+    setLoading(false);
+    if(ok) rtFillDetail(true);
+  });
+}
+$("rdSaveBtn").addEventListener("click", rtSaveDetail);
+$("rdCloseBtn").addEventListener("click", rtCloseDetail);
+$("rdCancelBtn").addEventListener("click", rtCloseDetail);
+$("rtDetailBackdrop").addEventListener("click", function(e){ if(e.target===this) rtCloseDetail(); });
+$("rdDeleteBtn").addEventListener("click", function(){
+  var o = rtFind(retur.detailId); if(!o) return;
+  if(!confirm("Hapus pesanan "+o.invoiceNo+" dari daftar pelacakan? Riwayat statusnya ikut terhapus.")) return;
+  setLoading(true, "Menghapus…");
+  callGS("deleteReturOrder", { invoiceNo:o.invoiceNo }).then(function(){
+    retur.orders = retur.orders.filter(function(x){ return x.id!==o.id; });
+    delete retur.sel[o.id];
+    setLoading(false); rtCloseDetail(); rtRender(); showToast("Pesanan dihapus dari daftar");
+  }).catch(function(err){ console.error(err); setLoading(false); showToast("Gagal menghapus pesanan"); });
+});
+
+// ── import dari Accurate ──
+var im = { sheets:[], sheetIdx:0, aoa:[], headerRow:0, mapping:{} };
+
+function imOpen(){
+  im = { sheets:[], sheetIdx:0, aoa:[], headerRow:0, mapping:{} };
+  $("imFile").value = "";
+  $("imBody").style.display = "none";
+  $("imGoBtn").disabled = true;
+  $("imBackdrop").classList.add("open");
+}
+function imClose(){ $("imBackdrop").classList.remove("open"); }
+function imUseSheets(sheets){
+  sheets = sheets.filter(function(s){ return s.aoa && s.aoa.length; });
+  if(!sheets.length){ showToast("File kosong atau tidak bisa dibaca"); return; }
+  im.sheets = sheets;
+  $("imSheet").innerHTML = sheets.map(function(s,i){ return '<option value="'+i+'">'+escapeHtml(s.name)+'</option>'; }).join("");
+  $("imSheetWrap").style.display = sheets.length>1 ? "" : "none";
+  imSelectSheet(0);
+}
+function imSelectSheet(i){
+  im.sheetIdx = i;
+  im.aoa = im.sheets[i].aoa;
+  im.headerRow = rtDetectHeaderRow(im.aoa);
+  im.mapping = rtAutoMap(imHeaders());
+  $("imBody").style.display = "";
+  imRender(true);
+}
+function imHeaders(){
+  var r = im.aoa[im.headerRow] || [];
+  return r.map(function(h,i){ return cellStr(h) || "(Kolom "+(i+1)+")"; });
+}
+function imReadFile(file){
+  var name = file.name.toLowerCase(), reader = new FileReader();
+  if(/\.(csv|txt)$/.test(name)){
+    reader.onload = function(){ imUseSheets([{ name:file.name, aoa:parseCsvText(String(reader.result)) }]); };
+    reader.readAsText(file);
+  } else {
+    if(typeof XLSX==="undefined"){ showToast("Pembaca Excel gagal dimuat. Cek koneksi internet, atau simpan file sebagai CSV."); return; }
+    reader.onload = function(){
+      try{
+        var wb = XLSX.read(new Uint8Array(reader.result), { type:"array" });
+        imUseSheets(wb.SheetNames.map(function(n){
+          return { name:n, aoa:XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:"" }) };
+        }));
+      }catch(err){ console.error(err); showToast("File tidak bisa dibaca. Pastikan formatnya .xlsx, .xls, atau .csv"); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+function imCell(row, idx){ return (idx>=0 && idx<row.length) ? row[idx] : ""; }
+function imParse(){
+  var m = im.mapping, out = [], seen = {}, skipped = 0, dups = 0, badDate = 0;
+  if(m.invoiceNo==null || m.invoiceNo<0) return { rows:[], skipped:0, dups:0, badDate:0 };
+  for(var r=im.headerRow+1; r<im.aoa.length; r++){
+    var row = im.aoa[r] || [];
+    var inv = cellStr(imCell(row, m.invoiceNo));
+    if(!inv || /^(sub)?total\b/i.test(inv)){
+      if(row.some(function(c){ return String(c==null?"":c).trim()!==""; })) skipped++;
+      continue;
+    }
+    if(Object.prototype.hasOwnProperty.call(seen, inv)){ dups++; continue; }
+    seen[inv] = true;
+    var date = m.orderDate>=0 ? parseDateAny(imCell(row, m.orderDate)) : null;
+    if(m.orderDate>=0 && !date && cellStr(imCell(row, m.orderDate))!=="") badDate++;
+    out.push({
+      invoiceNo: inv,
+      orderDate: m.orderDate>=0 ? date : null,
+      customer:  m.customer>=0 ? cellStr(imCell(row, m.customer)) : null,
+      resi:      m.resi>=0 ? cellStr(imCell(row, m.resi)) : null,
+      amount:    m.amount>=0 ? parseAmount(imCell(row, m.amount)) : null,
+      accNote:   m.accNote>=0 ? cellStr(imCell(row, m.accNote)) : null
+    });
+  }
+  return { rows:out, skipped:skipped, dups:dups, badDate:badDate };
+}
+function imRender(rebuildMap){
+  var headers = imHeaders();
+  $("imHdrRow").value = im.headerRow+1;
+  if(rebuildMap){
+    $("imMapGrid").innerHTML = RT_FIELDS.map(function(f){
+      return '<div class="form-group"><label class="form-label">'+f.label+'</label>'
+        +'<select class="form-select im-map" data-key="'+f.key+'"></select></div>';
+    }).join("");
+  }
+  document.querySelectorAll("#imMapGrid .im-map").forEach(function(sel){
+    var key = sel.dataset.key, cur = im.mapping[key];
+    sel.innerHTML = '<option value="-1">— tidak ada —</option>' + headers.map(function(h,i){
+      return '<option value="'+i+'"'+(cur===i?" selected":"")+'>'+escapeHtml(h)+'</option>';
+    }).join("");
+  });
+  var p = imParse();
+  var existing = {}; retur.orders.forEach(function(o){ existing[o.id]=true; });
+  var nNew = p.rows.filter(function(r){ return !existing[r.invoiceNo]; }).length;
+  var html = "";
+  if(im.mapping.invoiceNo<0){
+    html = '<span class="warn">⚠ Kolom <b>No. Faktur / Pesanan</b> belum dipilih. Kolom ini wajib sebagai pengenal unik pesanan.</span>';
+  } else {
+    html = '<b>'+p.rows.length+'</b> pesanan terbaca: <b>'+nNew+'</b> baru, <b>'+(p.rows.length-nNew)+'</b> sudah ada (status & follow-up dipertahankan).';
+    if(p.dups) html += '<br><span class="warn">'+p.dups+' baris dengan nomor faktur sama digabung (diambil baris pertama).</span>';
+    if(p.skipped) html += '<br><span class="warn">'+p.skipped+' baris tanpa nomor faktur / baris total dilewati.</span>';
+    if(p.badDate) html += '<br><span class="warn">Tanggal tidak terbaca di '+p.badDate+' baris. Cek kolom tanggal.</span>';
+    if(im.mapping.amount<0) html += '<br><span class="warn">Kolom nilai belum dipilih; nilai tagihan tidak akan diisi.</span>';
+  }
+  $("imSummary").innerHTML = html;
+  var prev = p.rows.slice(0,8).map(function(r){
+    return '<tr><td>'+escapeHtml(r.invoiceNo)+'</td><td>'+(r.orderDate?fmtShort(r.orderDate):"–")+'</td><td>'+escapeHtml(r.customer||"–")
+      +'</td><td>'+escapeHtml(r.resi||"–")+'</td><td class="rt-num">'+(r.amount==null?"–":fmtRp(r.amount))+'</td></tr>';
+  }).join("");
+  $("imPreview").innerHTML = p.rows.length ? '<table class="history-table"><thead><tr><th>Faktur</th><th>Tanggal</th><th>Pelanggan</th><th>Resi</th><th class="rt-num">Nilai</th></tr></thead><tbody>'
+    +prev+'</tbody></table>'+(p.rows.length>8?'<div class="rt-sub" style="margin-top:6px">Menampilkan 8 dari '+p.rows.length+' baris</div>':"") : "";
+  $("imGoBtn").disabled = p.rows.length===0;
+}
+function imGo(){
+  var p = imParse(); if(!p.rows.length) return;
+  setLoading(true, "Mengimpor "+p.rows.length+" pesanan…");
+  callGS("importReturOrders", { orders:p.rows }).then(function(res){
+    return rtLoad().then(function(){
+      setLoading(false); imClose();
+      var a = res && res.added!=null ? res.added : "?", u = res && res.updated!=null ? res.updated : "?";
+      showToast("✓ Import selesai: "+a+" baru, "+u+" diperbarui");
+    });
+  }).catch(function(err){ console.error(err); setLoading(false); showToast("Gagal mengimpor. Cek kode Apps Script retur."); });
+}
+$("rtImportBtn").addEventListener("click", imOpen);
+$("imFile").addEventListener("change", function(){ if(this.files && this.files[0]) imReadFile(this.files[0]); });
+$("imSheet").addEventListener("change", function(){ imSelectSheet(parseInt(this.value)||0); });
+$("imHdrRow").addEventListener("change", function(){
+  var v = (parseInt(this.value)||1)-1;
+  im.headerRow = Math.max(0, Math.min(v, im.aoa.length-1));
+  im.mapping = rtAutoMap(imHeaders());
+  imRender(true);
+});
+$("imMapGrid").addEventListener("change", function(e){
+  if(!e.target.classList.contains("im-map")) return;
+  im.mapping[e.target.dataset.key] = parseInt(e.target.value);
+  imRender(false);
+});
+$("imGoBtn").addEventListener("click", imGo);
+$("imCancelBtn").addEventListener("click", imClose);
+$("imCloseBtn").addEventListener("click", imClose);
+$("imBackdrop").addEventListener("click", function(e){ if(e.target===this) imClose(); });
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Escape") return;
+  imClose(); rtCloseDetail();
+});
+
+// ── tab ──
+function showTab(name){
+  var isRetur = name==="retur";
+  $("panelHarian").style.display = isRetur ? "none" : "";
+  $("panelRetur").style.display  = isRetur ? "" : "none";
+  $("dailyControls").style.display = isRetur ? "none" : "";
+  $("topbarTitle").textContent = isRetur ? "Pelacakan Retur" : "Operasional Harian";
+  $("tabHarian").classList.toggle("active", !isRetur);
+  $("tabRetur").classList.toggle("active", isRetur);
+  try{ history.replaceState(null, "", isRetur ? "#retur" : location.pathname+location.search); }catch(e){}
+  if(isRetur && !retur.loaded && !retur.loading) rtLoad();
+}
+$("tabHarian").addEventListener("click", function(){ showTab("harian"); });
+$("tabRetur").addEventListener("click", function(){ showTab("retur"); });
+
 // ── INIT ──
 loadReports();
+if(location.hash==="#retur") showTab("retur");
 </script>
 </body>
 </html>
