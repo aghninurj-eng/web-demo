@@ -195,7 +195,7 @@ var RETUR_SHEET_NAME     = "ReturTracking";
 var RETUR_TZ             = "Asia/Jakarta";
 var RETUR_COLS = ["invoiceNo","orderDate","customer","resi","amount","accNote",
                   "status","internalNote","history","importedAt","updatedAt"];
-var RETUR_VALID_STATUS = ["belum_dicek","transit","proses_retur","retur_kembali"];
+var RETUR_VALID_STATUS = ["belum_dicek","transit","proses_retur","retur_kembali","selesai"];
 
 // ── util ──
 function returSheet_() {
@@ -299,7 +299,8 @@ function returUpdate_(p) {
     var k = String(u.invoiceNo);
     if (!index.hasOwnProperty(k)) { missing.push(k); return; }
     var b = block[index[k]];
-    if (RETUR_VALID_STATUS.indexOf(u.status) >= 0) b[0] = u.status;
+    if (RETUR_VALID_STATUS.indexOf(u.status) < 0) throw new Error("Status tidak dikenal: " + u.status);
+    b[0] = u.status;
     b[1] = u.internalNote || "";
     b[2] = JSON.stringify(u.history || []);
     b[4] = now;

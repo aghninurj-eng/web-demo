@@ -218,6 +218,7 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .st-transit{background:var(--blue-lt);color:#3d5de8}
 .st-proses_retur{background:var(--amber-lt);color:var(--amber)}
 .st-retur_kembali{background:var(--green-lt);color:var(--green)}
+.st-selesai{background:#CCFBF1;color:#0F766E}
 .fu-badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px}
 .fu-badge.bad{background:var(--red-lt);color:var(--red)}
 .fu-badge.warn{background:var(--amber-lt);color:var(--amber)}
@@ -241,7 +242,7 @@ table.history-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .im-hdr-row .form-input{width:80px}
 @media (max-width:560px){ .rt-staff{width:100%} .rt-search{max-width:none} .tab-btn{padding:10px 10px;font-size:12.5px} }
 
-#rtKpi{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#rtKpi{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 @media (max-width:560px){
   #rtKpi{grid-template-columns:1fr 1fr;gap:10px}
   #rtKpi .kpi-card{padding:12px 13px}
@@ -1272,9 +1273,10 @@ var RETUR_STATUS = {
   belum_dicek:   { label:"Belum Dicek" },
   transit:       { label:"Masih Transit" },
   proses_retur:  { label:"Proses Retur" },
-  retur_kembali: { label:"Retur Sudah Kembali" }
+  retur_kembali: { label:"Retur Sudah Kembali" },
+  selesai:       { label:"Selesai" }
 };
-var RETUR_STATUS_KEYS = ["belum_dicek","transit","proses_retur","retur_kembali"];
+var RETUR_STATUS_KEYS = ["belum_dicek","transit","proses_retur","retur_kembali","selesai"];
 var FOLLOWUP_DAYS = 3;   // proses retur dianggap "perlu follow-up" jika belum di-follow-up >= sekian hari
 var RT_PAGE = 100;
 
@@ -1519,6 +1521,7 @@ function rtVisible(){
   var q = retur.search.trim().toLowerCase();
   var list = retur.orders.filter(function(o){
     if(retur.filter!=="all" && o.status!==retur.filter) return false;
+    if(retur.filter==="all" && o.status==="selesai" && !q) return false;   // selesai disembunyikan, kecuali sedang mencari
     if(retur.needFu && !needsFollowUp(o)) return false;
     if(q && (o.invoiceNo+" "+o.customer+" "+o.resi+" "+o.accNote).toLowerCase().indexOf(q)<0) return false;
     return true;
@@ -1536,7 +1539,7 @@ function rtCounts(){
   var c = { all:{n:0,amt:0}, need:0 };
   RETUR_STATUS_KEYS.forEach(function(k){ c[k]={n:0,amt:0}; });
   retur.orders.forEach(function(o){
-    c.all.n++; c.all.amt += o.amount;
+    if(o.status!=="selesai"){ c.all.n++; c.all.amt += o.amount; }   // "Semua" = yang belum selesai
     c[o.status].n++; c[o.status].amt += o.amount;
     if(needsFollowUp(o)) c.need++;
   });
@@ -1561,12 +1564,13 @@ function rtRenderKpi(){
       +'<div class="kpi-value">'+n+'</div><div class="kpi-sub">'+sub+'</div></div>';
   }
   $("rtKpi").innerHTML =
-    card("all","📋 Semua Pesanan<br>Belum Lunas", c.all.n, fmtRp(c.all.amt))
+    card("all","📋 Semua yang<br>Belum Selesai", c.all.n, fmtRp(c.all.amt))
    +card("belum_dicek","🔎 Belum Dicek", c.belum_dicek.n, fmtRp(c.belum_dicek.amt))
    +card("transit","🚚 Masih Transit", c.transit.n, fmtRp(c.transit.amt))
    +card("proses_retur","↩️ Proses Retur", c.proses_retur.n,
          (c.need>0?'<b style="color:var(--amber)">'+c.need+' perlu follow-up</b> · ':"")+fmtRp(c.proses_retur.amt))
-   +card("retur_kembali","✅ Retur Sudah<br>Kembali", c.retur_kembali.n, fmtRp(c.retur_kembali.amt));
+   +card("retur_kembali","✅ Retur Sudah<br>Kembali", c.retur_kembali.n, fmtRp(c.retur_kembali.amt))
+   +card("selesai","🏁 Selesai<br>(sampai / dana masuk)", c.selesai.n, fmtRp(c.selesai.amt));
 }
 function rtRenderBulk(){
   var n = Object.keys(retur.sel).filter(function(k){ return retur.sel[k]; }).length;
@@ -1603,7 +1607,8 @@ function rtRenderTable(){
     return;
   }
   var list = rtVisible();
-  $("rtNote").textContent = list.length+" dari "+retur.orders.length+" pesanan ditampilkan";
+  var hid = (retur.filter==="all" && !retur.search.trim()) ? rtCounts().selesai.n : 0;
+  $("rtNote").textContent = list.length+" pesanan ditampilkan"+(hid ? " · "+hid+" selesai disembunyikan (klik kartu Selesai untuk melihat)" : "");
   if(list.length===0){
     wrap.innerHTML = '<div class="history-empty">Tidak ada pesanan yang cocok dengan filter.</div>';
     return;
@@ -1715,7 +1720,7 @@ function rtFillDetail(resetForm){
    +item("No. Resi", escapeHtml(o.resi||"–"))
    +item("Nilai Tagihan", fmtRp(o.amount))
    +item("Keterangan (Accurate)", escapeHtml(o.accNote||"–"))
-   +item("Status Saat Ini", '<span class="kpi-status '+({belum_dicek:"neutral",transit:"neutral",proses_retur:"warn",retur_kembali:"good"}[o.status])+'">'+RETUR_STATUS[o.status].label+'</span> <span class="rt-sub">sejak '+fmtShort(o._since)+'</span>');
+   +item("Status Saat Ini", '<span class="kpi-status '+({belum_dicek:"neutral",transit:"neutral",proses_retur:"warn",retur_kembali:"good",selesai:"good"}[o.status])+'">'+RETUR_STATUS[o.status].label+'</span> <span class="rt-sub">sejak '+fmtShort(o._since)+'</span>');
   $("rdStatus").innerHTML = rtStatusOptions(o.status);
   if(resetForm){
     $("rdFuDate").value = toYMDNow();
